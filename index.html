@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoVedA - Professional Documentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            colors: {
+              brand: {
+                DEFAULT: '#00334E',
+                hover: '#002236',
+                accent: '#D4AF37'
+              },
+              dark: {
+                950: '#09090b',
+                900: '#0c0c0e',
+                800: '#18181b',
+                700: '#27272a',
+              }
+            },
+            boxShadow: {
+              'none': 'none',
+              'flat': '0 0 0 1px rgba(0,0,0,0.05)',
+              'sharp': '0 0 0 1px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.05)',
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --brand: #00334E;
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: white;
+        color: #0f172a;
+        -webkit-font-smoothing: antialiased;
+      }
+      .dark body {
+        background-color: #09090b;
+        color: #f8fafc;
+      }
+      code, pre {
+        font-family: 'JetBrains Mono', monospace;
+      }
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+      .dark ::-webkit-scrollbar-thumb { background: #27272a; }
+      
+      * {
+        box-shadow: none !important;
+      }
+      .shadow-sharp {
+        border: 1px solid rgba(0,0,0,0.1);
+      }
+      .dark .shadow-sharp {
+        border: 1px solid rgba(255,255,255,0.1);
+      }
+      
+      .transition-all {
+        transition-property: all;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 200ms;
+      }
+      
+      .block-editor-item:focus-within {
+        border-color: var(--brand);
+      }
+
+      .doc-content-rich ul { list-style-type: disc; margin-left: 1.5rem; margin-bottom: 1rem; }
+      .doc-content-rich blockquote { border-left: 4px solid #e2e8f0; padding-left: 1rem; font-style: italic; color: #64748b; margin: 1.5rem 0; }
+      .dark .doc-content-rich blockquote { border-left-color: #3f3f46; color: #a1a1aa; }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@^19.2.3",
+        "react-dom": "https://esm.sh/react-dom@^19.2.3",
+        "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+        "react/": "https://esm.sh/react@^19.2.3/",
+        "@sanity/client": "https://esm.sh/@sanity/client@6.27.1"
+      }
+    }
+    </script>
+  <link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <!-- Load the React application -->
+    <script type="module" src="index.tsx"></script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
