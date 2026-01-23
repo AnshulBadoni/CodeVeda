@@ -1,3 +1,4 @@
+
 export interface Project {
   id: string;
   name: string;
@@ -8,6 +9,7 @@ export interface Project {
   category: string;
   location: string;
   date: string;
+  deletePassword?: string;
   settings?: ProjectSettings;
 }
 
@@ -16,11 +18,12 @@ export interface ProjectSettings {
   readPassword?: string;
   writePassword?: string;
   adminPassword?: string;
+  pageOrder?: string[];
 }
 
 export type UserAccessLevel = 'admin' | 'write' | 'read' | 'none';
 
-export type SectionType = 'dashboard' | 'quickstarts' | 'docs' | 'api' | 'security' | 'components' | 'setup';
+export type SectionType = string;
 
 export interface DocBlock {
   id: string;
@@ -32,6 +35,9 @@ export interface DocBlock {
   width?: string;
   align?: 'left' | 'center' | 'right';
   isLocked?: boolean;
+  listGap?: 'none' | 'small' | 'medium' | 'large';
+  mediaItems?: { id: string; url: string; caption?: string }[];
+  layout?: 'list' | 'grid';
 }
 
 export interface ContentPage {

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { SectionType, UserAccessLevel } from '../types';
 
@@ -8,11 +9,13 @@ interface SidebarProps {
   sections: SectionType[];
   onAddSection: () => void;
   onDeleteSection: (section: SectionType) => void;
+  onMoveSection?: (section: SectionType, direction: 'up' | 'down') => void;
   searchQuery: string;
   onSearch: (query: string) => void;
   accessLevel: UserAccessLevel;
   isOpen?: boolean;
   onClose?: () => void;
+  isEditing?: boolean;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
@@ -22,13 +25,21 @@ const Sidebar: React.FC<SidebarProps> = ({
   sections, 
   onAddSection,
   onDeleteSection,
+  onMoveSection,
   searchQuery,
   onSearch,
   accessLevel,
   isOpen,
-  onClose
+  onClose,
+  isEditing
 }) => {
-  const docSections = sections.filter(id => id !== 'dashboard' && id !== 'setup' && id !== 'quickstarts');
+  const docSections = sections.filter(id => {
+    const isSpecial = id === 'dashboard' || id === 'setup' || id === 'quickstarts';
+    if (isSpecial) return false;
+    if (!searchQuery) return true;
+    return id.toLowerCase().includes(searchQuery.toLowerCase());
+  });
+  
   const canWrite = accessLevel === 'admin' || accessLevel === 'write';
 
   const handleSectionClick = (section: SectionType) => {
@@ -47,7 +58,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       <aside className={`fixed md:relative inset-y-0 left-0 w-64 flex flex-col h-full bg-[#09090b] border-r border-zinc-800 shrink-0 select-none z-[100] transform transition-transform duration-300 md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="px-6 py-8 border-b border-zinc-800/50 flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded bg-brand flex items-center justify-center text-white font-black text-xs">
+            <div className="w-7 h-7 rounded bg-[#00334E] flex items-center justify-center text-white font-black text-xs">
               {projectName.charAt(0)}
             </div>
             <span className="text-[15px] font-bold text-zinc-100 truncate tracking-tight">{projectName}</span>
@@ -78,11 +89,11 @@ const Sidebar: React.FC<SidebarProps> = ({
 
           <div>
             <div className="px-3 mb-4 flex justify-between items-center group">
-              <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Documentation</h4>
+              <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">Pages</h4>
               {canWrite && (
                 <button 
                   onClick={(e) => { e.stopPropagation(); onAddSection(); }}
-                  className="text-zinc-500 hover:text-brand transition-colors p-1"
+                  className="text-zinc-500 hover:text-[#D4AF37] transition-colors p-1"
                   title="Add Page"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" /></svg>
@@ -94,10 +105,10 @@ const Sidebar: React.FC<SidebarProps> = ({
               <div className="relative">
                 <input 
                   type="text" 
-                  placeholder="Filter pages..." 
+                  placeholder="Filter layers..." 
                   value={searchQuery}
                   onChange={(e) => onSearch(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-md py-1.5 pl-8 pr-3 text-[11px] text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus:border-brand/50 transition-colors"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-md py-1.5 pl-8 pr-3 text-[11px] text-zinc-300 placeholder:text-zinc-600 focus:outline-none focus:border-[#D4AF37]/50 transition-colors"
                 />
                 <svg className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -114,12 +125,13 @@ const Sidebar: React.FC<SidebarProps> = ({
                   active={activeSection === id}
                   onClick={() => handleSectionClick(id as SectionType)}
                   onDelete={canWrite ? () => onDeleteSection(id as SectionType) : undefined}
+                  onMove={isEditing && onMoveSection ? (dir) => onMoveSection(id as SectionType, dir) : undefined}
                 />
               ))}
               
               {docSections.length === 0 && (
                 <div className="px-3 py-4 text-center">
-                  <p className="text-[11px] text-zinc-600 italic">No matches found</p>
+                  <p className="text-[11px] text-zinc-600 italic">No matches indexed</p>
                 </div>
               )}
 
@@ -129,7 +141,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded text-zinc-500 hover:text-zinc-200 transition-all text-[13px] font-semibold border border-dashed border-zinc-800 hover:border-zinc-600 mt-4 group"
                 >
                   <svg className="w-4 h-4 opacity-50 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                  <span>Add Document</span>
+                  <span>Provision Layer</span>
                 </button>
               )}
             </div>
@@ -138,7 +150,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
         <div className="p-4 border-t border-zinc-800/50">
           <SidebarItem 
-            label="Settings" 
+            label="Settings & Security" 
             icon={<SettingsIcon />} 
             active={activeSection === 'setup'} 
             onClick={() => handleSectionClick('setup')} 
@@ -149,26 +161,54 @@ const Sidebar: React.FC<SidebarProps> = ({
   );
 };
 
-const SidebarItem: React.FC<{ icon: React.ReactNode, label: string, active?: boolean, onClick?: () => void, onDelete?: () => void }> = ({ icon, label, active, onClick, onDelete }) => (
+const SidebarItem: React.FC<{ 
+  icon: React.ReactNode, 
+  label: string, 
+  active?: boolean, 
+  onClick?: () => void, 
+  onDelete?: () => void,
+  onMove?: (direction: 'up' | 'down') => void
+}> = ({ icon, label, active, onClick, onDelete, onMove }) => (
   <div 
     onClick={onClick}
-    className={`group/item flex items-center gap-3.5 px-3 py-2.5 rounded-md cursor-pointer transition-all border relative ${active ? 'bg-brand/10 text-brand border-brand/20 font-bold' : 'text-zinc-300 hover:bg-zinc-800/70 hover:text-white border-transparent font-semibold'}`}
+    className={`group/item flex items-center gap-3.5 px-3 py-2.5 rounded-md cursor-pointer transition-all border relative ${active ? 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 font-bold' : 'text-zinc-300 hover:bg-zinc-800/70 hover:text-white border-transparent font-semibold'}`}
   >
-    <div className={`w-4 h-4 flex items-center justify-center transition-colors ${active ? 'text-brand' : 'text-zinc-500'}`}>
+    <div className={`w-4 h-4 flex items-center justify-center transition-colors ${active ? 'text-[#D4AF37]' : 'text-zinc-500'}`}>
       {icon}
     </div>
     <span className="text-[13.5px] truncate tracking-tight flex-1">{label}</span>
-    {onDelete && (
-      <button 
-        onClick={(e) => { e.stopPropagation(); onDelete(); }}
-        className="opacity-0 group-hover/item:opacity-100 p-1 hover:text-red-500 transition-all text-zinc-500"
-        title="Delete Page"
-      >
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-      </button>
-    )}
+    
+    <div className="flex items-center gap-1 opacity-0 group-hover/item:opacity-100 transition-all">
+      {onMove && (
+        <div className="flex flex-col">
+          <button 
+            onClick={(e) => { e.stopPropagation(); onMove('up'); }}
+            className="p-0.5 hover:text-[#D4AF37] transition-colors text-zinc-500"
+            title="Move Up"
+          >
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" /></svg>
+          </button>
+          <button 
+            onClick={(e) => { e.stopPropagation(); onMove('down'); }}
+            className="p-0.5 hover:text-[#D4AF37] transition-colors text-zinc-500"
+            title="Move Down"
+          >
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
+          </button>
+        </div>
+      )}
+      {onDelete && (
+        <button 
+          onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          className="p-1 hover:text-red-500 transition-all text-zinc-500"
+          title="Delete Page"
+        >
+          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+      )}
+    </div>
   </div>
 );
 
