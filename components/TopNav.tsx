@@ -38,16 +38,12 @@ const TopNav: React.FC<TopNavProps> = ({
           </svg>
         </button>
 
-        <div className="flex items-center gap-2 md:gap-3 cursor-pointer group" onClick={onBack}>
+        <div className="flex fixed items-center gap-4 cursor-pointer" onClick={onBack}>
           <img
-            src="logo.png"
-            alt="CoVedA Logo"
-            className="w-8 h-8 md:w-9 md:h-9 object-contain"
+            src="logo-alternative.png"
+            alt="Logo"
+            className="size-44 mt-4 object-contain"
           />
-          <div className="flex flex-col">
-            <span className="text-sm md:text-lg font-black tracking-tighter text-[#00334E] dark:text-white leading-none">CoVedA</span>
-            <span className="text-[7px] md:text-[9px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-widest mt-0.5">Knowledge Base</span>
-          </div>
         </div>
       </div>
 

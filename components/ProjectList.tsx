@@ -138,9 +138,9 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
         <div className="max-w-7xl mx-auto h-full flex items-center justify-between">
           <div className="flex items-center gap-4 cursor-pointer" onClick={() => window.location.reload()}>
             <img
-              src="logo.png"
+              src="logo-alternative.png"
               alt="Logo"
-              className="size-14 object-contain dark:invert"
+              className="size-44 mt-4 -mx-6 lg:mx-0 object-contain"
             />
           </div>
 
@@ -170,7 +170,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
 
             <button
               onClick={() => setIsModalOpen(true)}
-              className="bg-[#00334E] dark:bg-white text-white dark:text-black px-6 md:px-8 py-2.5 rounded-lg text-xs lg:text-sm font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-[#00334E]/20 dark:shadow-white/5"
+              className="bg-[#00334E] dark:bg-white text-white dark:text-black px-6 md:px-8 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-[#00334E]/20 dark:shadow-white/5"
             >
               Provision Lake
             </button>
@@ -180,7 +180,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
 
       <main className="pt-36 pb-24 px-6 md:px-12 max-w-7xl mx-auto">
         <div className="mb-16">
-          <p className="text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.5em] mb-4">Registry v2.5</p>
+          <p className="text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.5em] mb-4">Registry</p>
           <h1 className="text-5xl md:text-7xl font-black text-zinc-900 dark:text-white tracking-tighter leading-none mb-6">
             Workspace Lakes
           </h1>
@@ -189,7 +189,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-16">
           {filteredProjects.map((p) => {
             const profile = getProfile(p.id);
             return (
@@ -313,7 +313,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                   <button
                     type="button"
                     onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                    className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg flex items-center justify-center text-3xl hover:border-zinc-300 transition-all"
+                    className="w-full h-10 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg flex items-center justify-center text-xl hover:border-zinc-300 transition-all"
                   >
                     {newProject.icon}
                   </button>
@@ -327,7 +327,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                 </div>
                 <div className="space-y-3">
                   <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Workspace Name</label>
-                  <input required autoFocus value={newProject.name} onChange={e => setNewProject({ ...newProject, name: e.target.value })} className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-zinc-400 dark:text-zinc-100 placeholder:text-zinc-400" placeholder="e.g. Design Report" />
+                  <input required autoFocus value={newProject.name} onChange={e => setNewProject({ ...newProject, name: e.target.value })} className="w-full h-10 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-zinc-400 dark:text-zinc-100 placeholder:text-zinc-400" placeholder="e.g. Design Report" />
                 </div>
               </div>
 
