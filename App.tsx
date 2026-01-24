@@ -1,7 +1,9 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { Project } from './types';
 import ProjectList from './components/ProjectList';
 import DocumentationView from './components/DocumentationView';
+import ConsoleGuard from './components/ConsoleGuard';
 import { sanityService } from './services/sanityService';
 
 const App: React.FC = () => {
@@ -44,6 +46,25 @@ const App: React.FC = () => {
     loadWorkspaces();
     // Default to dark mode on initial load
     document.documentElement.classList.add('dark');
+
+    // CoVedA Guardian: DevTools Obfuscation & Security Messaging
+    const securityInterval = setInterval(() => {
+      // Clear console and show security warning
+      console.clear();
+      console.log(
+        "%cSTOP!", 
+        "color: #ff0000; font-size: 60px; font-weight: bold; -webkit-text-stroke: 1px black; font-family: sans-serif;"
+      );
+      console.log(
+        "%cThis is a restricted CoVedA environment. Accessing the console or network parameters is strictly prohibited by security policy.", 
+        "color: #D4AF37; font-size: 14px; font-weight: bold; font-family: sans-serif;"
+      );
+      
+      // Injecting security message into the Network tab via failed fetch
+      fetch('/SECURITY_ERROR_WE_DONT_ALLOW_THIS_ACCESS').catch(() => {});
+    }, 2500);
+
+    return () => clearInterval(securityInterval);
   }, [loadWorkspaces]);
 
   const handleBack = () => setSelectedProject(null);
@@ -59,6 +80,7 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen">
+      <ConsoleGuard />
       {!selectedProject ? (
         <ProjectList 
           projects={projects} 

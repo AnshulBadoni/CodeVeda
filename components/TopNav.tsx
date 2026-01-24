@@ -11,6 +11,7 @@ interface TopNavProps {
   searchQuery: string;
   onSearch: (query: string) => void;
   onToggleSidebar?: () => void;
+  onTogglePageNav?: () => void;
   onSync?: () => void;
 }
 
@@ -22,6 +23,7 @@ const TopNav: React.FC<TopNavProps> = ({
   searchQuery, 
   onSearch,
   onToggleSidebar,
+  onTogglePageNav,
   onSync
 }) => {
   return (
@@ -40,7 +42,7 @@ const TopNav: React.FC<TopNavProps> = ({
           <img 
             src="https://copilot.microsoft.com/th/id/BCO.a81fc92a-d59d-4cb3-b2a4-711bc7a6d333.png" 
             alt="CoVedA Logo" 
-            className="w-7 h-7 md:w-9 md:h-9 object-contain"
+            className="w-8 h-8 md:w-9 md:h-9 object-contain"
           />
           <div className="flex flex-col">
             <span className="text-sm md:text-lg font-black tracking-tighter text-[#00334E] dark:text-white leading-none">CoVedA</span>
@@ -61,7 +63,6 @@ const TopNav: React.FC<TopNavProps> = ({
             onChange={(e) => onSearch(e.target.value)}
             className="bg-transparent text-xs w-full focus:outline-none text-zinc-800 dark:text-zinc-200 placeholder:text-zinc-500"
           />
-          <kbd className="hidden sm:inline-block text-[9px] font-bold text-zinc-400 dark:text-zinc-600 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-1 py-0.5 rounded ml-2">⌘K</kbd>
         </div>
 
         <button 
@@ -80,9 +81,20 @@ const TopNav: React.FC<TopNavProps> = ({
             </svg>
           )}
         </button>
+
+        <button 
+          onClick={onTogglePageNav}
+          className="lg:hidden p-2 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-all border border-transparent"
+          title="Page Actions"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 12h9.75M10.5 18h9.75M3 6h3m-3 6h3m-3 6h3" />
+          </svg>
+        </button>
+
         <button 
           onClick={onSync}
-          className="bg-zinc-900 dark:bg-white text-white dark:text-black px-3 md:px-5 py-1.5 rounded text-[10px] md:text-xs font-black transition-all active:scale-95 border border-zinc-200 dark:border-zinc-800"
+          className="hidden sm:block bg-zinc-900 dark:bg-white text-white dark:text-black px-3 md:px-5 py-1.5 rounded text-[10px] md:text-xs font-black transition-all active:scale-95 border border-zinc-200 dark:border-zinc-800"
         >
           Sync
         </button>

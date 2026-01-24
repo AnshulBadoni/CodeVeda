@@ -16,6 +16,7 @@ interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
   isEditing?: boolean;
+  onRenameSection?: (sectionId: string, newTitle: string) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
@@ -31,7 +32,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   accessLevel,
   isOpen,
   onClose,
-  isEditing
+  isEditing,
+  onRenameSection
 }) => {
   const docSections = sections.filter(id => {
     const isSpecial = id === 'dashboard' || id === 'setup' || id === 'quickstarts';
@@ -126,6 +128,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => handleSectionClick(id as SectionType)}
                   onDelete={canWrite ? () => onDeleteSection(id as SectionType) : undefined}
                   onMove={isEditing && onMoveSection ? (dir) => onMoveSection(id as SectionType, dir) : undefined}
+                  isEditing={isEditing}
+                  onRename={onRenameSection ? (newTitle) => onRenameSection(id, newTitle) : undefined}
                 />
               ))}
               
@@ -167,50 +171,91 @@ const SidebarItem: React.FC<{
   active?: boolean, 
   onClick?: () => void, 
   onDelete?: () => void,
-  onMove?: (direction: 'up' | 'down') => void
-}> = ({ icon, label, active, onClick, onDelete, onMove }) => (
-  <div 
-    onClick={onClick}
-    className={`group/item flex items-center gap-3.5 px-3 py-2.5 rounded-md cursor-pointer transition-all border relative ${active ? 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 font-bold' : 'text-zinc-300 hover:bg-zinc-800/70 hover:text-white border-transparent font-semibold'}`}
-  >
-    <div className={`w-4 h-4 flex items-center justify-center transition-colors ${active ? 'text-[#D4AF37]' : 'text-zinc-500'}`}>
-      {icon}
-    </div>
-    <span className="text-[13.5px] truncate tracking-tight flex-1">{label}</span>
-    
-    <div className="flex items-center gap-1 opacity-0 group-hover/item:opacity-100 transition-all">
-      {onMove && (
-        <div className="flex flex-col">
-          <button 
-            onClick={(e) => { e.stopPropagation(); onMove('up'); }}
-            className="p-0.5 hover:text-[#D4AF37] transition-colors text-zinc-500"
-            title="Move Up"
-          >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" /></svg>
-          </button>
-          <button 
-            onClick={(e) => { e.stopPropagation(); onMove('down'); }}
-            className="p-0.5 hover:text-[#D4AF37] transition-colors text-zinc-500"
-            title="Move Down"
-          >
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
-          </button>
-        </div>
+  onMove?: (direction: 'up' | 'down') => void,
+  isEditing?: boolean,
+  onRename?: (newTitle: string) => void
+}> = ({ icon, label, active, onClick, onDelete, onMove, isEditing, onRename }) => {
+  const [isRenaming, setIsRenaming] = React.useState(false);
+  const [localTitle, setLocalTitle] = React.useState(label);
+
+  React.useEffect(() => {
+    setLocalTitle(label);
+  }, [label]);
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (onRename && localTitle.trim() && localTitle !== label) {
+      onRename(localTitle);
+    }
+    setIsRenaming(false);
+  };
+
+  return (
+    <div 
+      onClick={!isRenaming ? onClick : undefined}
+      className={`group/item flex items-center gap-3.5 px-3 py-2.5 rounded-md cursor-pointer transition-all border relative ${active ? 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/20 font-bold' : 'text-zinc-300 hover:bg-zinc-800/70 hover:text-white border-transparent font-semibold'}`}
+    >
+      <div className={`w-4 h-4 flex items-center justify-center transition-colors ${active ? 'text-[#D4AF37]' : 'text-zinc-500'}`}>
+        {icon}
+      </div>
+
+      {isRenaming && isEditing ? (
+        <form onSubmit={handleSubmit} className="flex-1" onClick={e => e.stopPropagation()}>
+          <input 
+            autoFocus 
+            value={localTitle} 
+            onChange={e => setLocalTitle(e.target.value)} 
+            onBlur={handleSubmit}
+            className="w-full bg-black border border-[#D4AF37]/50 rounded px-1.5 py-0.5 text-[13px] text-white focus:outline-none"
+          />
+        </form>
+      ) : (
+        <span className="text-[13.5px] truncate tracking-tight flex-1">{label}</span>
       )}
-      {onDelete && (
-        <button 
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          className="p-1 hover:text-red-500 transition-all text-zinc-500"
-          title="Delete Page"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-        </button>
-      )}
+      
+      <div className="flex items-center gap-1 opacity-0 group-hover/item:opacity-100 transition-all">
+        {isEditing && !isRenaming && onRename && (
+          <button 
+            onClick={(e) => { e.stopPropagation(); setIsRenaming(true); }}
+            className="p-1 hover:text-[#D4AF37] transition-all text-zinc-500"
+            title="Rename Layer"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+          </button>
+        )}
+        {onMove && (
+          <div className="flex flex-col">
+            <button 
+              onClick={(e) => { e.stopPropagation(); onMove('up'); }}
+              className="p-0.5 hover:text-[#D4AF37] transition-colors text-zinc-500"
+              title="Move Up"
+            >
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" /></svg>
+            </button>
+            <button 
+              onClick={(e) => { e.stopPropagation(); onMove('down'); }}
+              className="p-0.5 hover:text-[#D4AF37] transition-colors text-zinc-500"
+              title="Move Down"
+            >
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
+            </button>
+          </div>
+        )}
+        {onDelete && (
+          <button 
+            onClick={(e) => { e.stopPropagation(); onDelete(); }}
+            className="p-1 hover:text-red-500 transition-all text-zinc-500"
+            title="Delete Page"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const HomeIcon = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>;
 const ZapIcon = () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>;

@@ -37,7 +37,13 @@ export interface DocBlock {
   isLocked?: boolean;
   listGap?: 'none' | 'small' | 'medium' | 'large';
   mediaItems?: { id: string; url: string; caption?: string }[];
-  layout?: 'list' | 'grid';
+  layout?: 'list' | 'grid' | 'carousel';
+  gridCols?: number;
+  // Video specific settings
+  videoAutoplay?: boolean;
+  videoControls?: boolean;
+  videoMuted?: boolean;
+  videoHoverToPlay?: boolean;
 }
 
 export interface ContentPage {
