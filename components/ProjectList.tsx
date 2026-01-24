@@ -170,9 +170,9 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
 
             <button
               onClick={() => setIsModalOpen(true)}
-              className="bg-[#00334E] dark:bg-white text-white dark:text-black px-6 md:px-8 py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-[#00334E]/20 dark:shadow-white/5"
+              className="bg-[#00334E] dark:bg-white text-white dark:text-black px-4 md:px-6 py-2.5 rounded-lg text-[10px] lg:text-xs font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-[#00334E]/20 dark:shadow-white/5"
             >
-              Provision Lake
+              <svg className="w-4 h-4 font-bold" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M5 12H19" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M12 5L12 19" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
             </button>
           </div>
         </div>
@@ -189,14 +189,14 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-8">
           {filteredProjects.map((p) => {
             const profile = getProfile(p.id);
             return (
               <div
                 key={p.id}
                 onClick={() => onSelectProject(p)}
-                className={`group relative flex flex-col w-[400px] h-80 aspect-[4/5] sm:aspect-[3/4.5] rounded-xl border ${profile.border} ${profile.darkBorder} ${profile.bg} ${profile.darkBg} overflow-hidden transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-zinc-200 dark:hover:shadow-black/40`}
+                className={`group relative flex flex-col mx-auto w-80 lg:w-[400px] h-80 rounded-xl border ${profile.border} ${profile.darkBorder} ${profile.bg} ${profile.darkBg} overflow-hidden transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-zinc-200 dark:hover:shadow-black/40`}
               >
                 {/* Accent line at top */}
                 <div className={`h-1.5 w-full bg-current ${profile.accent} opacity-20`} />
@@ -239,7 +239,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           {/* Creation card */}
           <div
             onClick={() => setIsModalOpen(true)}
-            className="relative flex flex-col w-[400px] h-80 aspect-[4/5] sm:aspect-[3/4.5] group cursor-pointer border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl transition-all hover:border-[#D4AF37] dark:hover:border-[#D4AF37] hover:bg-zinc-50 dark:hover:bg-white/5"
+            className="relative flex flex-col mx-auto w-80 lg:w-[400px] h-80 aspect-[4/5] sm:aspect-[3/4.5] group cursor-pointer border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl transition-all hover:border-[#D4AF37] dark:hover:border-[#D4AF37] hover:bg-zinc-50 dark:hover:bg-white/5"
           >
             <div className="m-auto flex flex-col items-center gap-6">
               <div className="w-14 h-14 rounded-xl border-2 border-zinc-100 dark:border-zinc-800 flex items-center justify-center text-zinc-300 group-hover:scale-110 group-hover:border-[#D4AF37] group-hover:text-[#D4AF37] transition-all">
