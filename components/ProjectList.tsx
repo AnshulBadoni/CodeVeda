@@ -12,7 +12,7 @@ interface ProjectListProps {
 }
 
 const EMOJI_OPTIONS = [
-  '📄', '📖', '📚', '🛠️', '🚀', '💡', '🛡️', '📦', '🎨', '📊', 
+  '📄', '📖', '📚', '🛠️', '🚀', '💡', '🛡️', '📦', '🎨', '📊',
   '🌐', '📱', '💻', '⚙️', '🔍', '📝', '⚡', '💎', '🎯', '🔥',
   '🌈', '✨', '🧩', '🧪', '📡', '🔒', '🔑', '📈', '🌍', '🏗️'
 ];
@@ -45,9 +45,9 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  
-  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({ 
-    isOpen: false, title: '', message: '', onConfirm: () => {} 
+
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
+    isOpen: false, title: '', message: '', onConfirm: () => { }
   });
   const [deletePasswordInput, setDeletePasswordInput] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -65,7 +65,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
     deletePassword: ''
   });
 
-  const filteredProjects = projects.filter(p => 
+  const filteredProjects = projects.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -83,8 +83,8 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
     } finally {
       setIsCreating(false);
       setNewProject({
-        name: '', version: '1.0.0', description: '', icon: '📄', 
-        accentColor: '#00334E', category: 'Report', location: 'Global', 
+        name: '', version: '1.0.0', description: '', icon: '📄',
+        accentColor: '#00334E', category: 'Report', location: 'Global',
         date: 'Feb 2025', deletePassword: ''
       });
     }
@@ -100,16 +100,16 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
     setDeletePasswordInput('');
     setDeleteError('');
     showConfirm(
-      'Purge Workspace', 
-      `Confirm permanent deletion of ${p.name}.`, 
-      () => {}
+      'Purge Workspace',
+      `Confirm permanent deletion of ${p.name}.`,
+      () => { }
     );
   };
 
   const handleConfirmDelete = async () => {
     const project = projects.find(p => p.id === targetProjectId);
     if (!project) return;
-    
+
     if (project.deletePassword && deletePasswordInput !== project.deletePassword) {
       setDeleteError('Key verification failed.');
       return;
@@ -137,25 +137,25 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
       <header className="fixed top-0 inset-x-0 h-20 bg-white/80 dark:bg-[#050505]/80 backdrop-blur-xl border-b border-zinc-100 dark:border-zinc-900/50 z-50 px-6 md:px-12">
         <div className="max-w-7xl mx-auto h-full flex items-center justify-between">
           <div className="flex items-center gap-4 cursor-pointer" onClick={() => window.location.reload()}>
-            <img 
-              src="https://copilot.microsoft.com/th/id/BCO.a34604f4-e256-4d03-8eb1-fb494a588fc9.png" 
-              alt="Logo" 
+            <img
+              src="logo.png"
+              alt="Logo"
               className="size-14 object-contain dark:invert"
             />
           </div>
 
           <div className="flex items-center gap-4">
             <div className="relative group hidden lg:block">
-              <input 
-                type="text" 
-                placeholder="Search registry..." 
+              <input
+                type="text"
+                placeholder="Search registry..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-64 bg-zinc-100 dark:bg-zinc-900 border border-transparent dark:border-zinc-800 rounded-lg px-12 py-2 text-xs font-bold focus:outline-none focus:bg-zinc-200 dark:focus:bg-zinc-800 transition-all dark:text-zinc-100"
               />
-              <svg className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeWidth={2.5}/></svg>
+              <svg className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeWidth={2.5} /></svg>
             </div>
-            
+
             <button onClick={onToggleTheme} className="p-3 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-400 transition-all">
               {theme === 'dark' ? (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
@@ -167,8 +167,8 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                 </svg>
               )}
             </button>
-            
-            <button 
+
+            <button
               onClick={() => setIsModalOpen(true)}
               className="bg-[#00334E] dark:bg-white text-white dark:text-black px-6 md:px-8 py-2.5 rounded-lg text-xs lg:text-sm font-black uppercase tracking-widest transition-all active:scale-95 shadow-lg shadow-[#00334E]/20 dark:shadow-white/5"
             >
@@ -193,14 +193,14 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           {filteredProjects.map((p) => {
             const profile = getProfile(p.id);
             return (
-              <div 
+              <div
                 key={p.id}
                 onClick={() => onSelectProject(p)}
                 className={`group relative flex flex-col w-[400px] h-80 aspect-[4/5] sm:aspect-[3/4.5] rounded-xl border ${profile.border} ${profile.darkBorder} ${profile.bg} ${profile.darkBg} overflow-hidden transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-zinc-200 dark:hover:shadow-black/40`}
               >
                 {/* Accent line at top */}
                 <div className={`h-1.5 w-full bg-current ${profile.accent} opacity-20`} />
-                
+
                 <div className="p-8 md:p-10 h-full flex flex-col">
                   <div className="flex justify-between items-start mb-6">
                     <span className={`text-[10px] font-black uppercase tracking-[0.3em] ${profile.accent}`}>
@@ -210,7 +210,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                       {p.version}
                     </span>
                   </div>
-                  
+
                   <h2 className="text-3xl font-black text-zinc-900 dark:text-white tracking-tighter leading-[1.1] mb-6">
                     {p.name}
                   </h2>
@@ -223,12 +223,12 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                     <button className="bg-zinc-900 dark:bg-white px-7 py-3 rounded-lg group-hover:scale-105 transition-transform active:scale-95">
                       <span className="text-[11px] font-black text-white dark:text-black uppercase tracking-widest">Read Article</span>
                     </button>
-                    
-                    <button 
+
+                    <button
                       onClick={(e) => handleDeleteInitiate(e, p)}
                       className="p-3 text-zinc-300 dark:text-zinc-700 hover:text-red-500 transition-colors"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeWidth={2.5}/></svg>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeWidth={2.5} /></svg>
                     </button>
                   </div>
                 </div>
@@ -237,13 +237,13 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           })}
 
           {/* Creation card */}
-          <div 
+          <div
             onClick={() => setIsModalOpen(true)}
             className="relative flex flex-col w-[400px] h-80 aspect-[4/5] sm:aspect-[3/4.5] group cursor-pointer border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl transition-all hover:border-[#D4AF37] dark:hover:border-[#D4AF37] hover:bg-zinc-50 dark:hover:bg-white/5"
           >
             <div className="m-auto flex flex-col items-center gap-6">
               <div className="w-14 h-14 rounded-xl border-2 border-zinc-100 dark:border-zinc-800 flex items-center justify-center text-zinc-300 group-hover:scale-110 group-hover:border-[#D4AF37] group-hover:text-[#D4AF37] transition-all">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6" strokeWidth={3}/></svg>
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6" strokeWidth={3} /></svg>
               </div>
               <span className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-200 transition-colors">
                 Initialize Lake
@@ -262,26 +262,26 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                 <h2 className="text-sm font-black uppercase tracking-[0.2em] text-[#D4AF37]">{confirmDialog.title}</h2>
                 <p className="text-xs font-medium text-zinc-400 leading-relaxed">{confirmDialog.message}</p>
               </div>
-              
+
               <div className="space-y-4">
-                <input 
-                  type="password" autoFocus required 
-                  value={deletePasswordInput} 
+                <input
+                  type="password" autoFocus required
+                  value={deletePasswordInput}
                   onChange={e => setDeletePasswordInput(e.target.value)}
                   className="w-full bg-black border border-zinc-800 rounded-lg px-6 py-4 text-xs text-white focus:outline-none focus:border-red-500 transition-colors"
                   placeholder="Registry Admin Key"
                 />
                 {deleteError && <p className="text-red-500 text-[9px] font-black uppercase tracking-widest">{deleteError}</p>}
-                
+
                 <div className="flex gap-4">
-                  <button 
-                    onClick={() => setConfirmDialog(p => ({ ...p, isOpen: false }))} 
+                  <button
+                    onClick={() => setConfirmDialog(p => ({ ...p, isOpen: false }))}
                     className="flex-1 py-4 text-[10px] font-black uppercase tracking-widest border border-zinc-800 text-zinc-500 hover:text-white transition-colors rounded-lg"
                   >
                     Discard
                   </button>
-                  <button 
-                    onClick={handleConfirmDelete} 
+                  <button
+                    onClick={handleConfirmDelete}
                     className="flex-1 py-4 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 active:scale-95 transition-all rounded-lg shadow-lg shadow-red-600/20"
                   >
                     Confirm
@@ -302,15 +302,15 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                 <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-[#D4AF37]">Lake Provisioning</h2>
               </div>
               <button onClick={() => setIsModalOpen(false)} className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2.5}/></svg>
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2.5} /></svg>
               </button>
             </div>
-            
+
             <form onSubmit={handleCreateProject} className="p-10 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-3">
                   <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Icon</label>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                     className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg flex items-center justify-center text-3xl hover:border-zinc-300 transition-all"
@@ -320,30 +320,30 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                   {showEmojiPicker && (
                     <div className="absolute top-24 left-10 right-10 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-xl p-5 shadow-2xl z-[160] grid grid-cols-6 gap-3">
                       {EMOJI_OPTIONS.map(e => (
-                        <button key={e} type="button" onClick={() => { setNewProject({...newProject, icon: e}); setShowEmojiPicker(false); }} className="p-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg text-2xl active:scale-90 transition-all">{e}</button>
+                        <button key={e} type="button" onClick={() => { setNewProject({ ...newProject, icon: e }); setShowEmojiPicker(false); }} className="p-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg text-2xl active:scale-90 transition-all">{e}</button>
                       ))}
                     </div>
                   )}
                 </div>
                 <div className="space-y-3">
                   <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Workspace Name</label>
-                  <input required autoFocus value={newProject.name} onChange={e => setNewProject({...newProject, name: e.target.value})} className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-zinc-400 dark:text-zinc-100 placeholder:text-zinc-400" placeholder="e.g. Design Report" />
+                  <input required autoFocus value={newProject.name} onChange={e => setNewProject({ ...newProject, name: e.target.value })} className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-zinc-400 dark:text-zinc-100 placeholder:text-zinc-400" placeholder="e.g. Design Report" />
                 </div>
               </div>
 
               <div className="space-y-3">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Abstract</label>
-                <textarea rows={2} value={newProject.description} onChange={e => setNewProject({...newProject, description: e.target.value})} className="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg p-6 text-sm font-medium focus:outline-none focus:border-zinc-400 resize-none dark:text-zinc-100 placeholder:text-zinc-400" placeholder="A brief synthesis of the scope..." />
+                <textarea rows={2} value={newProject.description} onChange={e => setNewProject({ ...newProject, description: e.target.value })} className="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg p-6 text-sm font-medium focus:outline-none focus:border-zinc-400 resize-none dark:text-zinc-100 placeholder:text-zinc-400" placeholder="A brief synthesis of the scope..." />
               </div>
 
               <div className="space-y-3">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Administrative Key</label>
-                <input 
-                  type="password" required 
-                  value={newProject.deletePassword} 
-                  onChange={e => setNewProject({...newProject, deletePassword: e.target.value})} 
-                  className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-[#00334E] dark:text-zinc-100 placeholder:text-zinc-400" 
-                  placeholder="Set management password" 
+                <input
+                  type="password" required
+                  value={newProject.deletePassword}
+                  onChange={e => setNewProject({ ...newProject, deletePassword: e.target.value })}
+                  className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-[#00334E] dark:text-zinc-100 placeholder:text-zinc-400"
+                  placeholder="Set management password"
                 />
               </div>
 
