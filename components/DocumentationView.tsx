@@ -4,6 +4,7 @@ import { Project, SectionType, ContentPage, DocBlock, UserAccessLevel, ProjectSe
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 import CodeBlock from './CodeBlock';
+import AIChatWidget from './AIChatWidget';
 import { sanityService } from '../services/sanityService';
 
 interface DocumentationViewProps {
@@ -26,16 +27,16 @@ interface ConfirmDialogState {
   onConfirm: () => void;
 }
 
-const BlockSettings = memo(({ 
-  block, 
-  onUpdateBlock, 
-  onMoveBlock, 
+const BlockSettings = memo(({
+  block,
+  onUpdateBlock,
+  onMoveBlock,
   onDeleteBlock,
   onAddItem,
-  isAdmin, 
-  canEditThisBlock 
-}: { 
-  block: DocBlock; 
+  isAdmin,
+  canEditThisBlock
+}: {
+  block: DocBlock;
   onUpdateBlock: (id: string, updates: Partial<DocBlock>, isTextEdit?: boolean) => void;
   onMoveBlock: (id: string, direction: 'up' | 'down') => void;
   onDeleteBlock: (id: string) => void;
@@ -67,7 +68,7 @@ const BlockSettings = memo(({
           <button
             key={w}
             onClick={() => onUpdateBlock(block.id, { width: w })}
-            className={`w-7 h-7 flex items-center justify-center rounded text-[9px] font-black transition-all ${ (block.width === w || (!block.width && w === '100%')) ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200' }`}
+            className={`w-7 h-7 flex items-center justify-center rounded text-[9px] font-black transition-all ${(block.width === w || (!block.width && w === '100%')) ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200'}`}
           >
             {w.replace('%', '')}
           </button>
@@ -78,18 +79,18 @@ const BlockSettings = memo(({
         <>
           <div className="flex items-center gap-2 border-r border-zinc-200 dark:border-zinc-800 pr-2">
             <div className="flex bg-white dark:bg-zinc-950 p-0.5 rounded border border-zinc-200 dark:border-zinc-800">
-              <button onClick={() => onUpdateBlock(block.id, { layout: 'list' })} className={`px-2 py-1 rounded text-[9px] font-bold ${ (block.layout || 'list') === 'list' ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500' }`}>List</button>
-              <button onClick={() => onUpdateBlock(block.id, { layout: 'grid', gridCols: block.gridCols || 2 })} className={`px-2 py-1 rounded text-[9px] font-bold ${ block.layout === 'grid' ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500' }`}>Grid</button>
-              <button onClick={() => onUpdateBlock(block.id, { layout: 'carousel' })} className={`px-2 py-1 rounded text-[9px] font-bold ${ block.layout === 'carousel' ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500' }`}>Carousel</button>
+              <button onClick={() => onUpdateBlock(block.id, { layout: 'list' })} className={`px-2 py-1 rounded text-[9px] font-bold ${(block.layout || 'list') === 'list' ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500'}`}>List</button>
+              <button onClick={() => onUpdateBlock(block.id, { layout: 'grid', gridCols: block.gridCols || 2 })} className={`px-2 py-1 rounded text-[9px] font-bold ${block.layout === 'grid' ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500'}`}>Grid</button>
+              <button onClick={() => onUpdateBlock(block.id, { layout: 'carousel' })} className={`px-2 py-1 rounded text-[9px] font-bold ${block.layout === 'carousel' ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500'}`}>Carousel</button>
             </div>
-            
+
             {block.layout === 'grid' && (
               <div className="flex bg-white dark:bg-zinc-950 p-0.5 rounded border border-zinc-200 dark:border-zinc-800">
                 {[2, 3, 4].map(cols => (
-                  <button 
+                  <button
                     key={cols}
                     onClick={() => onUpdateBlock(block.id, { gridCols: cols })}
-                    className={`px-2 py-1 rounded text-[9px] font-bold ${ (block.gridCols || 2) === cols ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500' }`}
+                    className={`px-2 py-1 rounded text-[9px] font-bold ${(block.gridCols || 2) === cols ? 'bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black' : 'text-zinc-500'}`}
                   >
                     {cols}C
                   </button>
@@ -98,34 +99,7 @@ const BlockSettings = memo(({
             )}
           </div>
 
-          {/* Video Specific Settings */}
-          {block.type === 'video' && (
-            <div className="flex items-center gap-1 border-r border-zinc-200 dark:border-zinc-800 pr-2">
-              <button 
-                onClick={() => onUpdateBlock(block.id, { videoAutoplay: !block.videoAutoplay, videoMuted: true })}
-                className={`px-2 py-1 rounded text-[9px] font-black uppercase transition-all ${block.videoAutoplay ? 'bg-orange-500 text-white' : 'text-zinc-400 hover:text-zinc-600'}`}
-                title="Autoplay Muted"
-              >
-                Auto
-              </button>
-              <button 
-                onClick={() => onUpdateBlock(block.id, { videoControls: block.videoControls === false ? true : false })}
-                className={`px-2 py-1 rounded text-[9px] font-black uppercase transition-all ${block.videoControls !== false ? 'bg-blue-500 text-white' : 'text-zinc-400 hover:text-zinc-600'}`}
-                title="Video Controls"
-              >
-                Ctrl
-              </button>
-              <button 
-                onClick={() => onUpdateBlock(block.id, { videoHoverToPlay: !block.videoHoverToPlay })}
-                className={`px-2 py-1 rounded text-[9px] font-black uppercase transition-all ${block.videoHoverToPlay ? 'bg-purple-500 text-white' : 'text-zinc-400 hover:text-zinc-600'}`}
-                title="Hover to Play"
-              >
-                Hover
-              </button>
-            </div>
-          )}
-
-          <button 
+          <button
             onClick={() => onAddItem(block.id)}
             className="flex items-center gap-1 px-2 py-1 bg-[#00334E] dark:bg-zinc-800 text-white dark:text-zinc-200 rounded text-[9px] font-bold uppercase tracking-widest border border-transparent dark:border-zinc-700"
           >
@@ -146,10 +120,10 @@ const BlockSettings = memo(({
   );
 });
 
-const MultiMediaItem: React.FC<{ 
-  item: { id: string; url: string; caption?: string }, 
-  isEditing: boolean, 
-  onUpdate: (updates: Partial<{url: string, caption: string}>) => void,
+const MultiMediaItem: React.FC<{
+  item: { id: string; url: string; caption?: string },
+  isEditing: boolean,
+  onUpdate: (updates: Partial<{ url: string, caption: string }>) => void,
   onDelete: () => void,
   type: 'image' | 'video',
   videoOptions?: { autoplay?: boolean; controls?: boolean; muted?: boolean; hoverToPlay?: boolean }
@@ -158,7 +132,7 @@ const MultiMediaItem: React.FC<{
 
   const handleMouseEnter = () => {
     if (videoOptions?.hoverToPlay && videoRef.current) {
-      videoRef.current.play().catch(() => {});
+      videoRef.current.play().catch(() => { });
     }
   };
 
@@ -170,7 +144,7 @@ const MultiMediaItem: React.FC<{
 
   return (
     <div className="relative group/mitem flex flex-col gap-2 h-full">
-      <div 
+      <div
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className="relative rounded overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex-1"
@@ -178,10 +152,10 @@ const MultiMediaItem: React.FC<{
         {type === 'image' ? (
           <img src={item.url || 'https://via.placeholder.com/800x450?text=Image+Source'} alt={item.caption} className="w-full h-full object-cover" />
         ) : (
-          <video 
+          <video
             ref={videoRef}
-            src={item.url} 
-            className="w-full h-full aspect-video object-contain bg-black" 
+            src={item.url}
+            className="w-full h-full aspect-video object-contain bg-black"
             controls={videoOptions?.controls !== false}
             autoPlay={videoOptions?.autoplay}
             muted={videoOptions?.muted || videoOptions?.autoplay || videoOptions?.hoverToPlay}
@@ -222,8 +196,8 @@ const QuickStartIndex = ({ pages, onSelect }: { pages: ContentPage[], onSelect: 
   <div className="space-y-10">
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {pages.map((page) => (
-        <div 
-          key={page.id} 
+        <div
+          key={page.id}
           onClick={() => onSelect(page.id)}
           className="group relative p-8 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 hover:border-[#D4AF37] dark:hover:border-[#D4AF37] transition-all cursor-pointer overflow-hidden"
         >
@@ -258,6 +232,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [newPageTitle, setNewPageTitle] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
@@ -265,8 +240,8 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
   const [isPageNavOpen, setIsPageNavOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({ 
-    isOpen: false, title: '', message: '', onConfirm: () => {} 
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
+    isOpen: false, title: '', message: '', onConfirm: () => { }
   });
 
   // Undo/Redo history
@@ -348,19 +323,19 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     setLoading(true);
     const docs = await sanityService.fetchProjectDocs(project.id);
     const defaultDocs: Record<string, ContentPage> = {
-      dashboard: { 
-        id: 'dashboard', 
-        title: 'Introduction', 
-        subtitle: 'Welcome to the CoVedA workspace.', 
+      dashboard: {
+        id: 'dashboard',
+        title: 'Introduction',
+        subtitle: 'Welcome to the CoVedA workspace.',
         description: project.description || `Modern technical documentation designed for clarity and speed.`,
         blocks: [{ id: 'b1', type: 'text', heading: 'Abstract', content: project.description || 'Welcome to this workspace overview.', align: 'left', width: '100%', isLocked: true, listGap: 'medium' }]
       }
     };
-    
+
     const cloudHasData = Object.keys(docs).length > 0;
     const draft = localStorage.getItem(DRAFT_KEY);
     const initialMap = (cloudHasData) ? { ...defaultDocs, ...docs } : (draft ? JSON.parse(draft) : { ...defaultDocs, ...docs });
-    
+
     setContentMap(initialMap);
     // Initialize history
     setHistory([JSON.parse(JSON.stringify(initialMap))]);
@@ -372,7 +347,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     } else {
       setPageOrder(Object.keys(initialMap));
     }
-    
+
     setLoading(false);
   }, [project.id, project.description, project.settings, DRAFT_KEY]);
 
@@ -396,8 +371,8 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => { if (entry.isIntersecting) setActiveBlockId(entry.target.id); });
-      }, { root: mainScrollRef.current, rootMargin: '-10% 0px -70% 0px', threshold: 0 });
+      entries.forEach((entry) => { if (entry.isIntersecting) setActiveBlockId(entry.target.id); });
+    }, { root: mainScrollRef.current, rootMargin: '-10% 0px -70% 0px', threshold: 0 });
     const blocks = document.querySelectorAll('[data-block-id]');
     blocks.forEach((block) => observer.observe(block));
     return () => observer.disconnect();
@@ -418,9 +393,9 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       updateBlock(blockId, { width: `${newWidth}%` });
     };
 
-    const handleMouseUp = () => { 
+    const handleMouseUp = () => {
       if (resizeRef.current) pushToHistory(contentMap);
-      resizeRef.current = null; 
+      resizeRef.current = null;
     };
 
     if (isEditing) {
@@ -439,23 +414,23 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
   const handleAuth = (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (passwordInput === wsSettings.adminPassword) { 
-      setAccessLevel('admin'); 
-      sessionStorage.setItem(`coveda_auth_${project.id}`, 'admin'); 
+    if (passwordInput === wsSettings.adminPassword) {
+      setAccessLevel('admin');
+      sessionStorage.setItem(`coveda_auth_${project.id}`, 'admin');
       setIsAuthModalOpen(false);
       addToast('Admin Access Verified', 'success');
-    } else if (passwordInput === wsSettings.writePassword) { 
-      setAccessLevel('write'); 
-      sessionStorage.setItem(`coveda_auth_${project.id}`, 'write'); 
+    } else if (passwordInput === wsSettings.writePassword) {
+      setAccessLevel('write');
+      sessionStorage.setItem(`coveda_auth_${project.id}`, 'write');
       setIsAuthModalOpen(false);
       addToast('Write Access Verified', 'success');
-    } else if (passwordInput === wsSettings.readPassword) { 
-      setAccessLevel('read'); 
-      sessionStorage.setItem(`coveda_auth_${project.id}`, 'read'); 
+    } else if (passwordInput === wsSettings.readPassword) {
+      setAccessLevel('read');
+      sessionStorage.setItem(`coveda_auth_${project.id}`, 'read');
       setIsAuthModalOpen(false);
       addToast('Read Access Verified', 'success');
-    } else { 
-      setAuthError('Unauthorized access.'); 
+    } else {
+      setAuthError('Unauthorized access.');
       addToast('Verification Failed', 'error');
     }
     setPasswordInput('');
@@ -468,7 +443,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
   };
 
   const activePage = contentMap[activeSection];
-  
+
   const docPagesForIndex = useMemo(() => {
     return pageOrder
       .filter(id => {
@@ -476,12 +451,38 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
         if (isExcluded) return false;
         if (!searchQuery) return true;
         const page = contentMap[id];
-        return page?.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-               id.toLowerCase().includes(searchQuery.toLowerCase());
+        return page?.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          id.toLowerCase().includes(searchQuery.toLowerCase());
       })
       .map(id => contentMap[id])
       .filter(p => !!p);
   }, [pageOrder, contentMap, searchQuery]);
+
+  const filteredBlocks = useMemo(() => {
+    if (!activePage?.blocks) return [];
+    if (!searchQuery) return activePage.blocks;
+    const q = searchQuery.toLowerCase();
+    return activePage.blocks.filter(b =>
+      b.heading?.toLowerCase().includes(q) ||
+      b.content?.toLowerCase().includes(q) ||
+      b.mediaItems?.some(item => item.caption?.toLowerCase().includes(q) || item.url?.toLowerCase().includes(q))
+    );
+  }, [activePage?.blocks, searchQuery]);
+
+  // Scrape all text context for AI
+  const pageTextContext = useMemo(() => {
+    if (!activePage) return "";
+    let context = `Page Title: ${activePage.title}. Subtitle: ${activePage.subtitle}. Content: `;
+    activePage.blocks?.forEach(b => {
+      if (b.heading) context += ` Section: ${b.heading}. `;
+      if (b.type === 'text') context += ` ${b.content}. `;
+      if (b.type === 'code') context += ` Code snippet: ${b.content}. `;
+      b.mediaItems?.forEach(item => {
+        if (item.caption) context += ` Media Item Caption: ${item.caption}. `;
+      });
+    });
+    return context;
+  }, [activePage]);
 
   const updatePage = useCallback((updates: Partial<ContentPage>, isDebounced: boolean = false) => {
     if (!activePage) return;
@@ -537,7 +538,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       addToast('Security Exception: Admin access required for deletion.', 'error');
       return;
     }
-    
+
     showConfirm(
       'Purge Documentation Layer',
       'This will permanently index this knowledge out of the registry. Confirm deletion?',
@@ -592,7 +593,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     });
   };
 
-  const handleUpdateMediaItem = (blockId: string, itemId: string, updates: Partial<{url: string, caption: string}>) => {
+  const handleUpdateMediaItem = (blockId: string, itemId: string, updates: Partial<{ url: string, caption: string }>) => {
     if (!activePage) return;
     setContentMap(prev => {
       const newBlocks = prev[activeSection].blocks?.map(b => {
@@ -628,11 +629,11 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     if (!activePage) return;
     setContentMap(prev => {
       const initialItems = (type === 'image' || type === 'video' || type === 'code') ? [{ id: Math.random().toString(36).substr(2, 9), url: extraProps?.url || '', caption: extraProps?.caption || '' }] : undefined;
-      const newBlock: DocBlock = { 
-        id: Math.random().toString(36).substr(2, 9), type, 
-        content: '', width: '100%', align: 'left', layout: 'list', mediaItems: initialItems, gridCols: 2, 
+      const newBlock: DocBlock = {
+        id: Math.random().toString(36).substr(2, 9), type,
+        content: '', width: '100%', align: 'left', layout: 'list', mediaItems: initialItems, gridCols: 2,
         videoControls: true, videoAutoplay: false, videoHoverToPlay: false,
-        ...extraProps 
+        ...extraProps
       };
       const next = { ...prev, [activeSection]: { ...prev[activeSection], blocks: [...(prev[activeSection].blocks || []), newBlock] } };
       pushToHistory(next);
@@ -644,9 +645,9 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     if (!activePage) return;
     setIsPublishing(true);
     const success = await sanityService.updatePage(project.id, activePage);
-    if (success) { 
-      localStorage.removeItem(DRAFT_KEY); 
-      setIsEditing(false); 
+    if (success) {
+      localStorage.removeItem(DRAFT_KEY);
+      setIsEditing(false);
       addToast('Registry Updated Successfully', 'success');
     }
     setIsPublishing(false);
@@ -691,7 +692,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    
+
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith('image/')) {
@@ -741,21 +742,21 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       {/* History Controls */}
       {isEditing && (
         <div className="flex gap-2 p-1 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg">
-          <button 
-            onClick={undo} 
+          <button
+            onClick={undo}
             disabled={historyIndex <= 0}
             className="flex-1 flex items-center justify-center gap-2 py-2 rounded text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-30 disabled:grayscale hover:bg-zinc-200 dark:hover:bg-zinc-800"
           >
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" strokeWidth={2.5}/></svg>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" strokeWidth={2.5} /></svg>
             Undo
           </button>
-          <button 
-            onClick={redo} 
+          <button
+            onClick={redo}
             disabled={historyIndex >= history.length - 1}
             className="flex-1 flex items-center justify-center gap-2 py-2 rounded text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-30 disabled:grayscale hover:bg-zinc-200 dark:hover:bg-zinc-800"
           >
             Redo
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6" strokeWidth={2.5}/></svg>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 10H11a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6" strokeWidth={2.5} /></svg>
           </button>
         </div>
       )}
@@ -764,13 +765,13 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
         <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-6 border-b border-zinc-100 dark:border-zinc-800 pb-2">Page Index</h4>
         <div className="space-y-4">
           {activePage?.blocks?.filter(b => b.heading).map(block => (
-            <div 
-              key={block.id} 
-              onClick={() => { 
-                const el = document.getElementById(block.id); 
+            <div
+              key={block.id}
+              onClick={() => {
+                const el = document.getElementById(block.id);
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
                 setIsPageNavOpen(false);
-              }} 
+              }}
               className={`text-[12px] font-bold cursor-pointer transition-all border-l-2 py-1.5 pl-4 -ml-[2px] ${activeBlockId === block.id ? 'text-[#D4AF37] border-[#D4AF37]' : 'text-zinc-400 hover:text-zinc-900 dark:hover:text-white border-transparent'}`}
             >
               {block.heading}
@@ -783,53 +784,65 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       <div className="space-y-3 pt-6 border-t border-zinc-200 dark:border-zinc-800">
         {isEditing ? (
           <>
-            <button 
-              onClick={() => { handleSave(); setIsPageNavOpen(false); }} 
-              disabled={isPublishing} 
+            <button
+              onClick={() => { handleSave(); setIsPageNavOpen(false); }}
+              disabled={isPublishing}
               className="w-full bg-[#00334E] dark:bg-white text-white dark:text-black text-[10px] font-black py-3 rounded uppercase tracking-widest active:scale-95 transition-all shadow-lg"
             >
               {isPublishing ? 'Syncing...' : 'Publish Canvas'}
             </button>
-            <button 
-              onClick={() => { setIsEditing(false); setIsPageNavOpen(false); }} 
+            <button
+              onClick={() => { setIsEditing(false); setIsPageNavOpen(false); }}
               className="w-full border border-zinc-200 dark:border-zinc-800 text-zinc-500 text-[10px] font-black py-3 rounded uppercase tracking-widest"
             >
               Discard Changes
             </button>
           </>
         ) : canWrite && (
-          <button 
-            onClick={() => { setIsEditing(true); setIsPageNavOpen(false); }} 
+          <button
+            onClick={() => { setIsEditing(true); setIsPageNavOpen(false); }}
             className="w-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-[10px] font-black py-3 rounded uppercase tracking-widest active:scale-95 transition-all"
           >
             Edit Canvas
           </button>
         )}
-        
+
         <div className="grid grid-cols-1 gap-2 pt-2">
           {!isAdmin && (
-            <button 
-              onClick={() => { setIsAuthModalOpen(true); setIsPageNavOpen(false); }} 
+            <button
+              onClick={() => { setIsAuthModalOpen(true); setIsPageNavOpen(false); }}
               className="w-full border border-zinc-200 dark:border-zinc-800 text-zinc-500 text-[10px] font-black py-3 rounded uppercase tracking-widest active:scale-95 transition-all"
             >
               Elevate Access
             </button>
           )}
           {isAdmin && (
-            <button 
-              onClick={() => { setIsSettingsOpen(true); setIsPageNavOpen(false); }} 
+            <button
+              onClick={() => { setIsSettingsOpen(true); setIsPageNavOpen(false); }}
               className="w-full border border-zinc-200 dark:border-zinc-800 text-zinc-500 text-[10px] font-black py-3 rounded uppercase tracking-widest active:scale-95 transition-all"
             >
               Lake Security
             </button>
           )}
-          <button 
-            onClick={() => { onBack(); setIsPageNavOpen(false); }} 
+
+          <button
+            onClick={() => { onBack(); setIsPageNavOpen(false); }}
             className="w-full border border-zinc-200 dark:border-zinc-800 text-zinc-500 text-[10px] font-black py-3 rounded uppercase tracking-widest active:scale-95 transition-all"
           >
             Exit Workspace
           </button>
         </div>
+      </div>
+      {/* AI Assistant Trigger */}
+      <div className="space-y-3">
+        <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Cognitive Tools</h4>
+        <button
+          onClick={() => setIsAIChatOpen(true)}
+          className="w-full flex items-center justify-center gap-3 bg-[#00334E] dark:bg-[#D4AF37] text-white dark:text-black text-[10px] font-black py-4 rounded-md uppercase tracking-widest active:scale-95 transition-all shadow-lg hover:brightness-110"
+        >
+          {/* <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" strokeWidth={2}/></svg> */}
+          Ask Rishi
+        </button>
       </div>
     </div>
   );
@@ -867,7 +880,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       )}
 
       {/* Mobile Page Nav Drawer Overlay */}
-      <div 
+      <div
         className={`fixed inset-0 bg-black/60 z-[140] transition-opacity duration-300 lg:hidden ${isPageNavOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
         onClick={() => setIsPageNavOpen(false)}
       />
@@ -877,7 +890,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
         <div className="px-6 py-6 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center">
           <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Page Actions</h4>
           <button onClick={() => setIsPageNavOpen(false)} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2}/></svg>
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2} /></svg>
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-8">
@@ -885,61 +898,61 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
         </div>
       </aside>
 
-      <Sidebar 
-        projectName={project.name} 
-        activeSection={activeSection} 
-        onSectionChange={setActiveSection} 
-        sections={pageOrder} 
-        onAddSection={() => setIsAddModalOpen(true)} 
-        onDeleteSection={handleDeletePage} 
-        onMoveSection={handleMovePage} 
-        onSearch={setSearchQuery} 
-        searchQuery={searchQuery} 
-        accessLevel={accessLevel} 
-        isOpen={isSidebarOpen} 
-        onClose={() => setIsSidebarOpen(false)} 
+      <Sidebar
+        projectName={project.name}
+        activeSection={activeSection}
+        onSectionChange={setActiveSection}
+        sections={pageOrder}
+        onAddSection={() => setIsAddModalOpen(true)}
+        onDeleteSection={handleDeletePage}
+        onMoveSection={handleMovePage}
+        onSearch={setSearchQuery}
+        searchQuery={searchQuery}
+        accessLevel={accessLevel}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
         isEditing={isEditing}
         onRenameSection={handleRenamePage}
       />
 
       <div className="flex-1 flex flex-col min-w-0 relative">
-        <TopNav 
-          project={project} 
-          onBack={onBack} 
-          onToggleTheme={onToggleTheme} 
-          theme={theme} 
-          searchQuery={searchQuery} 
-          onSearch={setSearchQuery} 
-          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} 
+        <TopNav
+          project={project}
+          onBack={onBack}
+          onToggleTheme={onToggleTheme}
+          theme={theme}
+          searchQuery={searchQuery}
+          onSearch={setSearchQuery}
+          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
           onTogglePageNav={() => setIsPageNavOpen(!isPageNavOpen)}
-          onSync={handleSync} 
+          onSync={handleSync}
         />
         <div className="flex-1 flex overflow-hidden">
           <main ref={mainScrollRef} className="flex-1 overflow-y-auto px-4 md:px-16 py-8 md:py-12 scroll-smooth">
             {loading ? <div className="h-full flex items-center justify-center"><span className="text-[10px] font-black text-zinc-500 uppercase">Indexing...</span></div> : activeSection === 'quickstarts' ? (
               <div className="max-w-4xl mx-auto">
-                 <div className="mb-14 border-b border-zinc-200 dark:border-zinc-800 pb-12">
-                   <h1 className="text-5xl font-black tracking-tight mb-4 text-[#00334E] dark:text-white leading-tight">Quick Start</h1>
-                   <p className="text-xl text-zinc-500 font-medium max-w-2xl">Navigation portal for documentation layers in the {project.name} registry.</p>
-                 </div>
-                 <QuickStartIndex pages={docPagesForIndex} onSelect={setActiveSection} />
+                <div className="mb-14 border-b border-zinc-200 dark:border-zinc-800 pb-12">
+                  <h1 className="text-5xl font-black tracking-tight mb-4 text-[#00334E] dark:text-white leading-tight">Quick Start</h1>
+                  <p className="text-xl text-zinc-500 font-medium max-w-2xl">Navigation portal for documentation layers in the {project.name} registry.</p>
+                </div>
+                <QuickStartIndex pages={docPagesForIndex} onSelect={setActiveSection} />
               </div>
             ) : activePage ? (
               <div className="max-w-4xl mx-auto">
                 <div className="mb-14 border-b border-zinc-200 dark:border-zinc-800 pb-12">
                   {isEditing && canWrite ? (
                     <div className="space-y-4">
-                      <input 
-                        value={activePage.title} 
-                        onChange={(e) => updatePage({ title: e.target.value }, true)} 
-                        className="w-full bg-transparent text-3xl md:text-5xl font-black text-[#00334E] dark:text-white border-b border-zinc-200 dark:border-zinc-800 focus:outline-none py-2" 
-                        placeholder="Page Title" 
+                      <input
+                        value={activePage.title}
+                        onChange={(e) => updatePage({ title: e.target.value }, true)}
+                        className="w-full bg-transparent text-3xl md:text-5xl font-black text-[#00334E] dark:text-white border-b border-zinc-200 dark:border-zinc-800 focus:outline-none py-2"
+                        placeholder="Page Title"
                       />
-                      <input 
-                        value={activePage.subtitle} 
-                        onChange={(e) => updatePage({ subtitle: e.target.value }, true)} 
-                        className="w-full bg-transparent text-lg md:text-xl text-zinc-500 border-b border-zinc-200 dark:border-zinc-800 focus:outline-none py-1" 
-                        placeholder="Page Subtitle" 
+                      <input
+                        value={activePage.subtitle}
+                        onChange={(e) => updatePage({ subtitle: e.target.value }, true)}
+                        className="w-full bg-transparent text-lg md:text-xl text-zinc-500 border-b border-zinc-200 dark:border-zinc-800 focus:outline-none py-1"
+                        placeholder="Page Subtitle"
                       />
                     </div>
                   ) : (
@@ -950,13 +963,13 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
                   )}
                 </div>
                 <div className="space-y-12 pb-40">
-                  {(activePage.blocks || []).map((block: DocBlock) => (
+                  {filteredBlocks.map((block: DocBlock) => (
                     <div key={block.id} id={block.id} data-block-id={block.id} style={{ width: block.width || '100%', marginLeft: block.align === 'center' ? 'auto' : block.align === 'right' ? 'auto' : '0', marginRight: block.align === 'center' ? 'auto' : '0' }} className="scroll-mt-24 group relative transition-[width] duration-75">
                       {isEditing && (
                         <>
                           <BlockSettings block={block} onUpdateBlock={updateBlock} onMoveBlock={handleMoveBlock} onDeleteBlock={(id) => {
                             setContentMap(prev => {
-                              const next = {...prev, [activeSection]: {...prev[activeSection], blocks: prev[activeSection].blocks!.filter(b => b.id !== id)}};
+                              const next = { ...prev, [activeSection]: { ...prev[activeSection], blocks: prev[activeSection].blocks!.filter(b => b.id !== id) } };
                               pushToHistory(next);
                               return next;
                             });
@@ -974,12 +987,12 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
                           <div className={getGridClass(block.layout, block.gridCols)}>
                             {(block.mediaItems || []).map(item => (
                               <div key={item.id} className={block.layout === 'carousel' ? "shrink-0 w-[85%] sm:w-[70%] snap-center" : "h-full"}>
-                                <MultiMediaItem 
-                                  type={block.type as 'image' | 'video'} 
-                                  item={item} 
-                                  isEditing={isEditing} 
-                                  onUpdate={(u) => handleUpdateMediaItem(block.id, item.id, u)} 
-                                  onDelete={() => handleDeleteMediaItem(block.id, item.id)} 
+                                <MultiMediaItem
+                                  type={block.type as 'image' | 'video'}
+                                  item={item}
+                                  isEditing={isEditing}
+                                  onUpdate={(u) => handleUpdateMediaItem(block.id, item.id, u)}
+                                  onDelete={() => handleDeleteMediaItem(block.id, item.id)}
                                   videoOptions={{
                                     autoplay: block.videoAutoplay,
                                     controls: block.videoControls,
@@ -994,19 +1007,40 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
                       </div>
                     </div>
                   ))}
-                  {isEditing && (<div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-10 border-t border-dashed border-zinc-200 dark:border-zinc-800">{['text', 'code', 'image', 'video'].map(t => (<button key={t} onClick={() => addBlock(t as any)} className="p-4 border border-zinc-200 dark:border-zinc-800 rounded text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-all">{t}</button>))}</div>)}
+
+                  {isEditing && (
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-10 border-t border-dashed border-zinc-200 dark:border-zinc-800">
+                      {['text', 'code', 'image', 'video'].map(t => (
+                        <button
+                          key={t}
+                          onClick={() => addBlock(t as any)}
+                          className="p-4 border border-zinc-200 dark:border-zinc-800 rounded text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-all"
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ) : <EmptyState onAdd={() => setIsAddModalOpen(true)} canWrite={canWrite} />}
           </main>
-          
-          <aside className="hidden lg:block w-72 p-12 border-l border-zinc-200 dark:border-zinc-800 select-none overflow-y-auto">
+
+          <aside className="hidden lg:block w-72 p-12 border-l border-zinc-200 dark:border-zinc-800 select-none overflow-y-auto bg-zinc-50/30 dark:bg-black/20">
             <div className="sticky top-0">
               <RightSidebarContent />
             </div>
           </aside>
         </div>
       </div>
+
+      {/* AI Chat Side Panel */}
+      <AIChatWidget
+        isOpen={isAIChatOpen}
+        onClose={() => setIsAIChatOpen(false)}
+        pageTitle={activePage?.title || 'Layer'}
+        pageContext={pageTextContext}
+      />
 
       {/* Toasts */}
       <div className="fixed bottom-6 right-6 z-[200] space-y-3 pointer-events-none">
@@ -1028,14 +1062,14 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
                 <p className="text-xs font-medium text-zinc-400 leading-relaxed">{confirmDialog.message}</p>
               </div>
               <div className="flex gap-3">
-                <button 
-                  onClick={() => setConfirmDialog(p => ({ ...p, isOpen: false }))} 
+                <button
+                  onClick={() => setConfirmDialog(p => ({ ...p, isOpen: false }))}
                   className="flex-1 py-3 text-[10px] font-black uppercase tracking-widest border border-zinc-800 text-zinc-500 hover:text-white transition-colors"
                 >
                   Discard
                 </button>
-                <button 
-                  onClick={() => { confirmDialog.onConfirm(); setConfirmDialog(p => ({ ...p, isOpen: false })); }} 
+                <button
+                  onClick={() => { confirmDialog.onConfirm(); setConfirmDialog(p => ({ ...p, isOpen: false })); }}
                   className="flex-1 py-3 text-[10px] font-black uppercase tracking-widest bg-white text-black hover:bg-zinc-200 active:scale-95 transition-all"
                 >
                   Confirm
@@ -1050,12 +1084,12 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       {isSettingsOpen && (
         <div className="fixed inset-0 z-[260] flex items-center justify-center p-6 bg-black/60 backdrop-blur-md">
           <div className="bg-[#18181b] border border-zinc-800 w-full max-w-md rounded-lg overflow-hidden shadow-2xl">
-            <div className="px-8 py-6 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-sm font-black uppercase text-[#D4AF37]">Security Vault</h2><button onClick={() => setIsSettingsOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2}/></svg></button></div>
+            <div className="px-8 py-6 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-sm font-black uppercase text-[#D4AF37]">Security Vault</h2><button onClick={() => setIsSettingsOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2} /></svg></button></div>
             <div className="p-8 space-y-4">
               {['adminPassword', 'writePassword', 'readPassword'].map(p => (
                 <div key={p} className="space-y-1.5"><label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{p.replace('Password', '')}</label><input type="password" value={(wsSettings as any)[p] || ''} onChange={(e) => handleUpdateSettings({ [p]: e.target.value })} className="w-full bg-black border border-zinc-800 rounded px-4 py-3 text-sm text-white focus:outline-none focus:border-[#D4AF37]" /></div>
               ))}
-              <button onClick={() => {setIsSettingsOpen(false); addToast('Security parameters updated', 'success');}} className="w-full bg-white text-black py-3 rounded font-black text-[10px] uppercase tracking-widest mt-4 active:scale-95 transition-all">Save and Close</button>
+              <button onClick={() => { setIsSettingsOpen(false); addToast('Security parameters updated', 'success'); }} className="w-full bg-white text-black py-3 rounded font-black text-[10px] uppercase tracking-widest mt-4 active:scale-95 transition-all">Save and Close</button>
             </div>
           </div>
         </div>
@@ -1067,7 +1101,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
           <div className="bg-[#18181b] border border-zinc-800 w-full max-w-md rounded-lg overflow-hidden shadow-2xl">
             <div className="px-8 py-6 border-b border-zinc-800 flex justify-between items-center">
               <h2 className="text-sm font-black uppercase text-[#D4AF37]">Elevate Access</h2>
-              <button onClick={() => setIsAuthModalOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2}/></svg></button>
+              <button onClick={() => setIsAuthModalOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2} /></svg></button>
             </div>
             <div className="p-8 space-y-6">
               <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Enter the contributor or admin key to unlock permissions.</p>
@@ -1085,7 +1119,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       {isAddModalOpen && (
         <div className="fixed inset-0 z-[260] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
           <div className="bg-[#18181b] border border-zinc-800 w-full max-w-md rounded overflow-hidden shadow-2xl animate-in zoom-in-95">
-            <div className="px-6 py-4 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-[10px] font-black uppercase text-[#D4AF37]">New Layer</h2><button onClick={() => setIsAddModalOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2}/></svg></button></div>
+            <div className="px-6 py-4 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-[10px] font-black uppercase text-[#D4AF37]">New Layer</h2><button onClick={() => setIsAddModalOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2} /></svg></button></div>
             <form onSubmit={handleAddPage} className="p-8 space-y-6">
               <input autoFocus required value={newPageTitle} onChange={e => setNewPageTitle(e.target.value)} className="w-full bg-black border border-zinc-800 rounded px-4 py-3 text-sm text-white focus:outline-none focus:border-[#D4AF37]" placeholder="Page Title" />
               <div className="flex gap-3"><button type="button" onClick={() => setIsAddModalOpen(false)} className="flex-1 py-3 text-[10px] font-black uppercase border border-zinc-800 text-zinc-500 hover:text-white transition-colors">Cancel</button><button type="submit" className="flex-1 py-3 text-[10px] font-black uppercase bg-white text-black active:scale-95 transition-all">Provision</button></div>

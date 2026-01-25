@@ -1,0 +1,170 @@
+
+import React, { useState, useRef, useEffect } from 'react';
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+interface AIChatWidgetProps {
+  pageTitle: string;
+  pageContext: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isOpen, onClose }) => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isTyping]);
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isTyping) return;
+
+    const userMessage = input.trim();
+    setInput('');
+    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    setIsTyping(true);
+
+    try {
+      const response = await fetch('https://text.pollinations.ai/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [
+            {
+              role: 'system',
+              content: `You are a technical documentation assistant for a project. 
+              The current documentation context is from a page titled "${pageTitle}".
+              The page content is: ${pageContext}. 
+              Answer questions based on this context. Be professional, concise, and helpful. 
+              Use markdown for formatting.`
+            },
+            ...messages,
+            { role: 'user', content: userMessage }
+          ],
+          model: 'openai',
+          private: true
+        })
+      });
+
+      const data = await response.text();
+      setMessages(prev => [...prev, { role: 'assistant', content: data }]);
+    } catch (error) {
+      setMessages(prev => [...prev, { role: 'assistant', content: "Err: Connectivity failed with the logic layer. Please check registry status." }]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Backdrop for mobile focus */}
+      <div
+        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-[190] lg:hidden transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        onClick={onClose}
+      />
+
+      {/* Sidebar Panel */}
+      <aside className={`fixed inset-y-0 right-0 w-full sm:w-[400px] lg:w-[450px] bg-white dark:bg-[#0c0c0e] border-l border-zinc-200 dark:border-zinc-800 shadow-2xl z-[200] flex flex-col transform transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="p-6 border-b border-zinc-100 dark:border-zinc-800 flex justify-between items-center bg-zinc-50 dark:bg-zinc-900/50">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Our AI Rishi</span>
+            </div>
+            <h3 className="text-sm font-black text-[#00334E] dark:text-white truncate max-w-[280px]">
+              Discussing: {pageTitle}
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-lg"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2.5} /></svg>
+          </button>
+        </div>
+
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6 no-scrollbar bg-white dark:bg-[#09090b]">
+          {messages.length === 0 && (
+            <div className="h-full flex flex-col items-center justify-center text-center space-y-6 opacity-60 px-8">
+              <div className="w-16 h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center text-[#D4AF37]">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" strokeWidth={1.5} /></svg>
+              </div>
+              <div className="space-y-2">
+                <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest leading-relaxed">
+                  Context Index Complete
+                </p>
+                <p className="text-xs font-medium text-zinc-400 leading-relaxed">
+                  I have absorbed the metadata for <strong>{pageTitle}</strong>.
+                  Ask me about technical implementations, architectural decisions, or specific details within this layer.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {messages.map((m, i) => (
+            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+              <div className={`max-w-[90%] px-5 py-4 rounded-2xl text-[14px] leading-relaxed shadow-sm ${m.role === 'user'
+                  ? 'bg-[#00334E] text-white rounded-tr-none'
+                  : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-tl-none text-zinc-800 dark:text-zinc-200'
+                }`}>
+                {m.content}
+              </div>
+            </div>
+          ))}
+
+          {isTyping && (
+            <div className="flex justify-start">
+              <div className="bg-zinc-100 dark:bg-zinc-900 px-5 py-4 rounded-2xl rounded-tl-none border border-zinc-200 dark:border-zinc-800">
+                <div className="flex gap-1.5">
+                  <div className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-duration:800ms]" />
+                  <div className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-duration:800ms] [animation-delay:200ms]" />
+                  <div className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce [animation-duration:800ms] [animation-delay:400ms]" />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="p-6 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0c0c0e]">
+          <form onSubmit={handleSend} className="relative">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend(e as any);
+                }
+              }}
+              placeholder="Query current documentation..."
+              rows={2}
+              className="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl pl-5 pr-14 py-4 text-[14px] focus:outline-none focus:border-[#D4AF37] transition-all dark:text-white placeholder:text-zinc-400 resize-none"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || isTyping}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-[#00334E] dark:bg-[#D4AF37] text-white dark:text-black rounded-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-30 shadow-lg"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 5l7 7-7 7M5 5l7 7-7 7" strokeWidth={2.5} /></svg>
+            </button>
+          </form>
+          <p className="mt-4 text-[9px] font-bold text-zinc-400 uppercase tracking-widest text-center">
+            Powered by CoVeda AI engine
+          </p>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+export default AIChatWidget;
