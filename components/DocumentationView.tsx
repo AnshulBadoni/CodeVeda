@@ -171,7 +171,30 @@ const MultiMediaItem: React.FC<{
       </div>
       {isEditing ? (
         <div className="space-y-2 p-2 bg-zinc-50 dark:bg-zinc-900 rounded border border-zinc-200 dark:border-zinc-800">
-          <input value={item.url} onChange={(e) => onUpdate({ url: e.target.value })} placeholder="URL or Base64" className="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-[10px] focus:outline-none" />
+          <div className="flex gap-2">
+            <input value={item.url} onChange={(e) => onUpdate({ url: e.target.value })} placeholder="URL or Base64" className="flex-1 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-[10px] focus:outline-none" />
+            {type === 'image' && (
+              <label className="cursor-pointer bg-[#00334E] text-white dark:bg-[#D4AF37] dark:text-black px-2 py-1 rounded text-[10px] font-bold flex items-center justify-center hover:opacity-90 transition-opacity">
+                Upload
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      try {
+                        const url = await sanityService.uploadImage(file);
+                        onUpdate({ url });
+                      } catch (err) {
+                        console.error('Upload failed', err);
+                      }
+                    }
+                  }}
+                />
+              </label>
+            )}
+          </div>
           <input value={item.caption || ''} onChange={(e) => onUpdate({ caption: e.target.value })} placeholder="Caption" className="w-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded px-2 py-1 text-[10px] focus:outline-none" />
         </div>
       ) : item.caption && (
@@ -705,13 +728,15 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
       if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const base64 = event.target?.result as string;
-          addBlock('image', { url: base64, caption: file.name });
-        };
-        reader.readAsDataURL(file);
-      }
+        // Upload to Sanity instead of base64
+        sanityService.uploadImage(file).then((url) => {
+          addBlock('image', { url, caption: file.name });
+          addToast('Image uploaded to Sanity CDN', 'success');
+        }).catch(() => {
+          addToast('Image upload failed', 'error');
+        });
+      };
+      // reader.readAsDataURL(file); // Removed Base64 logic
     }
   }, [addBlock]);
 

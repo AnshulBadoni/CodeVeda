@@ -251,6 +251,19 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
             </div>
           </div>
         </div>
+
+        <div className="mt-16 flex justify-center">
+          <button
+            onClick={() => {
+              window.history.pushState(null, '', '/admin');
+              // Trigger popstate manually for App.tsx to catch it since pushState doesn't trigger it by default for the same framework
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            }}
+            className="px-6 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors uppercase tracking-wider"
+          >
+            Admin Access
+          </button>
+        </div>
       </main>
 
       {/* Confirmation Modal */}

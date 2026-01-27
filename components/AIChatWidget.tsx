@@ -1,5 +1,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -120,7 +124,63 @@ const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isO
                 ? 'bg-[#00334E] text-white rounded-tr-none'
                 : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-tl-none text-zinc-800 dark:text-zinc-200'
                 }`}>
-                {m.content}
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    code({ node, inline, className, children, ...props }: any) {
+                      const match = /language-(\w+)/.exec(className || '');
+                      const [copied, setCopied] = useState(false);
+
+                      const handleCopy = () => {
+                        navigator.clipboard.writeText(String(children).replace(/\n$/, ''));
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                      };
+
+                      return !inline && match ? (
+                        <div className="relative group rounded-md overflow-hidden my-3">
+                          <div className="absolute right-2 top-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              onClick={handleCopy}
+                              className="p-1.5 rounded-md bg-zinc-700/50 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-colors"
+                              title="Copy code"
+                            >
+                              {copied ? (
+                                <svg className="w-4 h-4 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                              ) : (
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                              )}
+                            </button>
+                          </div>
+                          <SyntaxHighlighter
+                            style={vscDarkPlus}
+                            language={match[1]}
+                            PreTag="div"
+                            customStyle={{ margin: 0, borderRadius: '0.5rem' }}
+                            {...props}
+                          >
+                            {String(children).replace(/\n$/, '')}
+                          </SyntaxHighlighter>
+                        </div>
+                      ) : (
+                        <code className={`${className} bg-black/10 dark:bg-white/10 rounded px-1.5 py-0.5 text-[13px] font-mono`} {...props}>
+                          {children}
+                        </code>
+                      );
+                    },
+                    p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
+                    ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
+                    li: ({ children }) => <li className="pl-1">{children}</li>,
+                    a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">{children}</a>,
+                    h1: ({ children }) => <h1 className="text-lg font-bold mb-2 mt-4">{children}</h1>,
+                    h2: ({ children }) => <h2 className="text-base font-bold mb-2 mt-3">{children}</h2>,
+                    h3: ({ children }) => <h3 className="text-sm font-bold mb-1 mt-2">{children}</h3>,
+                    blockquote: ({ children }) => <blockquote className="border-l-4 border-zinc-300 dark:border-zinc-700 pl-4 italic my-2 text-zinc-500 dark:text-zinc-400">{children}</blockquote>,
+                  }}
+                >
+                  {m.content}
+                </ReactMarkdown>
               </div>
             </div>
           ))}

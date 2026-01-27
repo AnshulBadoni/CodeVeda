@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Project } from './types';
 import ProjectList from './components/ProjectList';
 import DocumentationView from './components/DocumentationView';
+import AdminDashboard from './components/AdminDashboard';
 import ConsoleGuard from './components/ConsoleGuard';
 import { sanityService } from './services/sanityService';
 
@@ -11,6 +12,7 @@ const App: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  const [showAdmin, setShowAdmin] = useState(false);
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
@@ -43,12 +45,16 @@ const App: React.FC = () => {
     // Initial Route Handling
     const path = window.location.pathname.slice(1);
     if (path) {
-      const match = finalProjects.find(p => p.id === path);
-      if (match) {
-        setSelectedProject(match);
+      if (path === 'admin') {
+        setShowAdmin(true);
       } else {
-        // Redirect to home if path doesn't match a project
-        window.history.replaceState(null, '', '/');
+        const match = finalProjects.find(p => p.id === path);
+        if (match) {
+          setSelectedProject(match);
+        } else {
+          // Redirect to home if path doesn't match a project
+          window.history.replaceState(null, '', '/');
+        }
       }
     }
 
@@ -66,7 +72,12 @@ const App: React.FC = () => {
       const path = window.location.pathname.slice(1);
       if (!path) {
         setSelectedProject(null);
+        setShowAdmin(false);
+      } else if (path === 'admin') {
+        setShowAdmin(true);
+        setSelectedProject(null);
       } else {
+        setShowAdmin(false);
         // We assume projects are already loaded by now
         setProjects(currentProjects => {
           const match = currentProjects.find(p => p.id === path);
@@ -105,6 +116,7 @@ const App: React.FC = () => {
 
   const handleBack = () => {
     setSelectedProject(null);
+    setShowAdmin(false);
     window.history.pushState(null, '', '/');
   };
 
@@ -120,7 +132,7 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen">
       <ConsoleGuard />
-      {!selectedProject ? (
+      {!selectedProject && !showAdmin ? (
         <ProjectList
           projects={projects}
           onSelectProject={handleSelectProject}
@@ -128,9 +140,11 @@ const App: React.FC = () => {
           onToggleTheme={toggleTheme}
           theme={theme}
         />
+      ) : showAdmin ? (
+        <AdminDashboard onBack={handleBack} />
       ) : (
         <DocumentationView
-          project={selectedProject}
+          project={selectedProject!}
           onBack={handleBack}
           onToggleTheme={toggleTheme}
           theme={theme}

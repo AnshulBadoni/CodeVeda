@@ -1,9 +1,9 @@
 
-import { createClient } from 'https://esm.sh/@sanity/client@6.27.1';
+import { createClient } from '@sanity/client';
 import { Project, SectionType, ContentPage, DocBlock } from '../types.ts';
 
 const client = createClient({
-  projectId: 'ett1ztjs', 
+  projectId: 'ett1ztjs',
   dataset: 'production',
   useCdn: false,
   apiVersion: '2024-03-01',
@@ -35,12 +35,12 @@ export const sanityService = {
       }`;
       const results = await client.fetch(query).catch(() => []);
       const sanityProjects = results || [];
-      
+
       const combined = [...sanityProjects, ...localProjects];
-      const unique = combined.filter((p, index, self) => 
+      const unique = combined.filter((p, index, self) =>
         index === self.findIndex((t) => t.id === p.id)
       );
-      
+
       return unique;
     } catch (error: any) {
       return localProjects;
@@ -77,7 +77,7 @@ export const sanityService = {
     if (!projectId || projectId.startsWith('local-')) return true;
 
     try {
-      await client.patch(projectId).set(updates).commit().catch(() => {});
+      await client.patch(projectId).set(updates).commit().catch(() => { });
       return true;
     } catch (error: any) {
       return false;
@@ -95,8 +95,8 @@ export const sanityService = {
 
     if (projectId && !projectId.startsWith('local-')) {
       try {
-        await client.delete(projectId).catch(() => {});
-      } catch (error) {}
+        await client.delete(projectId).catch(() => { });
+      } catch (error) { }
     }
     return true;
   },
@@ -132,7 +132,7 @@ export const sanityService = {
         } catch (e) {
           blocks = [{ id: 'error-fallback', type: 'text' as const, content: String(page.description || '') }];
         }
-        
+
         map[page.id] = { ...page, blocks };
       });
       return map;
@@ -149,7 +149,7 @@ export const sanityService = {
     localStorage.setItem(localKey, JSON.stringify(existingLocal));
 
     if (!projectId || projectId === 'setup-guide' || projectId.startsWith('local-')) return true;
-    
+
     try {
       const serializedBlocks = JSON.stringify(pageData.blocks || []);
       const query = `*[_type == "docPage" && project._ref == $projectId && sectionId == $sectionId] | order(_updatedAt desc)[0]._id`;
@@ -161,7 +161,7 @@ export const sanityService = {
           subtitle: pageData.subtitle,
           description: serializedBlocks,
           code: pageData.code || ''
-        }).commit().catch(() => {});
+        }).commit().catch(() => { });
       } else {
         await client.create({
           _type: 'docPage',
@@ -171,7 +171,7 @@ export const sanityService = {
           subtitle: pageData.subtitle,
           description: serializedBlocks,
           code: pageData.code || ''
-        }).catch(() => {});
+        }).catch(() => { });
       }
       return true;
     } catch (error: any) {
@@ -194,7 +194,7 @@ export const sanityService = {
       const query = `*[_type == "docPage" && project._ref == $projectId && sectionId == $sectionId]._id`;
       const docIds = await client.fetch(query, { projectId, sectionId }).catch(() => []);
       if (docIds && docIds.length > 0) {
-        await Promise.all(docIds.map((id: string) => client.delete(id).catch(() => {})));
+        await Promise.all(docIds.map((id: string) => client.delete(id).catch(() => { })));
       }
       return true;
     } catch (error) {
@@ -207,7 +207,7 @@ export const sanityService = {
     const initialBlocks: DocBlock[] = [
       { id: 'b1', type: 'text' as const, heading: 'Summary', content: 'Describe this documentation page...' }
     ];
-    
+
     const newPage: ContentPage = {
       id: sectionId as SectionType,
       title,
@@ -235,10 +235,66 @@ export const sanityService = {
         subtitle: 'New documentation draft',
         description: JSON.stringify(initialBlocks),
         code: ''
-      }).catch(() => {});
+      }).catch(() => { });
       return newPage;
     } catch (error: any) {
       return newPage;
+    }
+  },
+
+  uploadImage: async (file: File): Promise<string> => {
+    try {
+      const asset = await client.assets.upload('image', file);
+      return asset.url;
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      throw error;
+    }
+  },
+
+  getAdminStats: async (): Promise<{
+    projects: (Project & { docCount?: number })[];
+    docCount: number;
+    imageCount: number;
+    totalSize: number;
+    recentActivity: { title: string; project: string; time: string; type: string }[];
+  }> => {
+    try {
+      const query = `{
+        "projects": *[_type == "project"] {
+          ...,
+          "docCount": count(*[_type == "docPage" && references(^._id)])
+        },
+        "docCount": count(*[_type == "docPage"]),
+        "imageCount": count(*[_type == "sanity.imageAsset"]),
+        "assets": *[_type == "sanity.imageAsset"] { size },
+        "recentDocs": *[_type == "docPage"] | order(_updatedAt desc)[0...10] {
+          title,
+          "project": project->name,
+          "time": _updatedAt
+        }
+      }`;
+      const result = await client.fetch(query);
+
+      const totalSize = result.assets?.reduce((acc: number, curr: any) => acc + (curr.size || 0), 0) || 0;
+
+      const recentActivity = result.recentDocs?.map((doc: any) => ({
+        title: doc.title,
+        project: doc.project || 'Unknown',
+        time: doc.time,
+        type: 'update'
+      })) || [];
+
+      return {
+        projects: result.projects || [],
+        docCount: result.docCount || 0,
+        imageCount: result.imageCount || 0,
+        totalSize,
+        recentActivity
+      };
+    } catch (error) {
+      console.error('Failed to fetch admin stats:', error);
+      return { projects: [], docCount: 0, imageCount: 0, totalSize: 0, recentActivity: [] };
     }
   }
 };
