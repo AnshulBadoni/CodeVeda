@@ -252,6 +252,155 @@ export const sanityService = {
     }
   },
 
+  adminUpdateProject: async (projectId: string, updates: Partial<Project>): Promise<boolean> => {
+    try {
+      if (projectId.startsWith('local-')) return false; // Can't admin-manage local projects effectively
+      await client.patch(projectId).set(updates).commit();
+      return true;
+    } catch (error) {
+      console.error('Admin update failed:', error);
+      return false;
+    }
+  },
+
+  adminDeleteProject: async (projectId: string): Promise<boolean> => {
+    try {
+      // Delete all associated docs first
+      const docQuery = `*[_type == "docPage" && project._ref == $projectId]._id`;
+      const docIds = await client.fetch(docQuery, { projectId });
+      if (docIds.length > 0) {
+        const tx = client.transaction();
+        docIds.forEach((id: string) => tx.delete(id));
+        await tx.commit();
+      }
+      // Delete project
+      await client.delete(projectId);
+      return true;
+    } catch (error) {
+      console.error('Admin delete failed:', error);
+      return false;
+    }
+  },
+
+  globalSearch: async (term: string): Promise<any[]> => {
+    try {
+      if (!term || term.length < 2) return [];
+      const query = `*[_type == "docPage" && (title match $term + "*" || subtitle match $term + "*" || description match $term + "*")] | order(_updatedAt desc)[0...10] {
+        "id": _id,
+        "title": title,
+        "subtitle": subtitle,
+        "project": project->name,
+        "projectId": project->_id
+      }`;
+      return await client.fetch(query, { term });
+    } catch (error) {
+      return [];
+    }
+  },
+
+  exportSystemData: async (): Promise<Blob> => {
+    try {
+      const query = `{
+          "projects": *[_type == "project"],
+          "documents": *[_type == "docPage"] { ..., "project": project->name }
+        }`;
+      const data = await client.fetch(query);
+      const json = JSON.stringify(data, null, 2);
+      return new Blob([json], { type: 'application/json' });
+    } catch (error) {
+      console.error('Export failed:', error);
+      throw error;
+    }
+  },
+
+  getProjectAnalytics: async (projectId: string): Promise<{
+    history: any[];
+    contentStats: {
+      wordCount: number;
+      codeBlockCount: number;
+      mediaCount: number;
+      readingTime: number;
+      contentScore: number;
+    };
+    healthBreakdown: {
+      seo: number;
+      structure: number;
+      completeness: number;
+    }
+  }> => {
+    try {
+      const query = `*[_type == "docPage" && project._ref == $projectId] | order(_updatedAt desc) {
+         title,
+         subtitle,
+         description,
+         _updatedAt,
+         _createdAt
+       }`;
+      const docs = await client.fetch(query, { projectId }) || [];
+
+      let wordCount = 0;
+      let codeBlockCount = 0;
+      let mediaCount = 0;
+
+      docs.forEach((doc: any) => {
+        try {
+          // Heuristic parsing of blocks
+          if (doc.description && doc.description.startsWith('[')) {
+            const blocks = JSON.parse(doc.description);
+            blocks.forEach((b: any) => {
+              if (b.type === 'text') {
+                wordCount += (b.content?.split(/\s+/)?.length || 0);
+              } else if (b.type === 'code') {
+                codeBlockCount++;
+              } else if (b.type === 'image' || b.type === 'video') {
+                mediaCount++;
+              }
+            });
+          } else {
+            wordCount += (doc.description?.split(/\s+/)?.length || 0);
+          }
+        } catch (e) { }
+      });
+
+      const readingTime = Math.ceil(wordCount / 200); // 200 wpm
+
+      // Heuristic Health Calculation
+      const structureScore = Math.min(100, (codeBlockCount * 10) + (mediaCount * 5));
+      const completenessScore = Math.min(100, Math.max(0, (wordCount / 500) * 20)); // Aim for 2500 words total across project
+      const seoScore = Math.min(100, docs.filter((d: any) => d.subtitle && d.subtitle.length > 5).length / Math.max(1, docs.length) * 100);
+
+      const contentScore = Math.round((structureScore + completenessScore + seoScore) / 3);
+
+      return {
+        history: docs.map((d: any) => ({
+          date: d._updatedAt,
+          title: d.title,
+          type: d._updatedAt === d._createdAt ? 'create' : 'update'
+        })),
+        contentStats: {
+          wordCount,
+          codeBlockCount,
+          mediaCount,
+          readingTime,
+          contentScore
+        },
+        healthBreakdown: {
+          seo: Math.round(seoScore),
+          structure: Math.round(structureScore),
+          completeness: Math.round(completenessScore)
+        }
+      };
+
+    } catch (err) {
+      console.error("Analytics fetch failed", err);
+      return {
+        history: [],
+        contentStats: { wordCount: 0, codeBlockCount: 0, mediaCount: 0, readingTime: 0, contentScore: 0 },
+        healthBreakdown: { seo: 0, structure: 0, completeness: 0 }
+      };
+    }
+  },
+
   getAdminStats: async (): Promise<{
     projects: (Project & { docCount?: number })[];
     docCount: number;

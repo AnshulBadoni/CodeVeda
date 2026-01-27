@@ -99,6 +99,32 @@ const BlockSettings = memo(({
             )}
           </div>
 
+          {block.type === 'video' && (
+            <div className="flex items-center gap-1 border-r border-zinc-200 dark:border-zinc-800 pr-2">
+              <button
+                onClick={() => onUpdateBlock(block.id, { videoAutoplay: !block.videoAutoplay })}
+                className={`px-2 py-1 rounded text-[9px] font-bold transition-all ${block.videoAutoplay ? 'bg-[#D4AF37] text-black' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+                title="Autoplay on Load"
+              >
+                AUTO
+              </button>
+              <button
+                onClick={() => onUpdateBlock(block.id, { videoHoverToPlay: !block.videoHoverToPlay })}
+                className={`px-2 py-1 rounded text-[9px] font-bold transition-all ${block.videoHoverToPlay ? 'bg-[#D4AF37] text-black' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+                title="Play on Hover"
+              >
+                HOVER
+              </button>
+              <button
+                onClick={() => onUpdateBlock(block.id, { videoControls: block.videoControls === false ? true : false })}
+                className={`px-2 py-1 rounded text-[9px] font-bold transition-all ${block.videoControls !== false ? 'bg-[#D4AF37] text-black' : 'text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300'}`}
+                title="Show Player Controls"
+              >
+                CTRLS
+              </button>
+            </div>
+          )}
+
           <button
             onClick={() => onAddItem(block.id)}
             className="flex items-center gap-1 px-2 py-1 bg-[#00334E] dark:bg-zinc-800 text-white dark:text-zinc-200 rounded text-[9px] font-bold uppercase tracking-widest border border-transparent dark:border-zinc-700"
@@ -150,18 +176,39 @@ const MultiMediaItem: React.FC<{
         className="relative rounded overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex-1"
       >
         {type === 'image' ? (
-          <img src={item.url || 'https://via.placeholder.com/800x450?text=Image+Source'} alt={item.caption} className="w-full h-full object-cover" />
+          <img
+            src={item.url || 'https://via.placeholder.com/800x450?text=Image+Source'}
+            alt={item.caption}
+            className={`w-full h-full object-cover transition-transform duration-500 group-hover/mitem:scale-105 ${!isEditing ? 'cursor-zoom-in' : ''}`}
+            onClick={() => !isEditing && onUpdate({ ...item, lightbox: true } as any)}
+          />
         ) : (
           <video
             ref={videoRef}
             src={item.url}
-            className="w-full h-full aspect-video object-contain bg-black"
+            className={`w-full h-full aspect-video object-contain bg-black ${!isEditing ? 'cursor-pointer' : ''}`}
             controls={videoOptions?.controls !== false}
             autoPlay={videoOptions?.autoplay}
             muted={videoOptions?.muted || videoOptions?.autoplay || videoOptions?.hoverToPlay}
             loop={videoOptions?.autoplay || videoOptions?.hoverToPlay}
             playsInline
+            onClick={(e) => {
+              if (isEditing) return;
+              // If controls are visible, clicking might just toggle play/pause which is fine.
+              // But we want to open lightbox.
+              // We'll require a specific icon or just let the user click the container if we want perfect control.
+              // For now, let's attach the lightbox trigger to a "expand" button overlay that appears on hover.
+            }}
           />
+        )}
+        {!isEditing && type === 'video' && (
+          <button
+            onClick={() => onUpdate({ ...item, lightbox: true } as any)}
+            className="absolute top-2 right-2 p-2 bg-black/50 text-white rounded-full opacity-0 group-hover/mitem:opacity-100 transition-opacity hover:bg-[#D4AF37] hover:text-black z-10"
+            title="Fullscreen Preview"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+          </button>
         )}
         {isEditing && (
           <button onClick={onDelete} className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded opacity-0 group-hover/mitem:opacity-100 transition-opacity shadow-lg">
@@ -277,6 +324,17 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
   const [wsSettings, setWsSettings] = useState<ProjectSettings>(project.settings || { isLocked: false });
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
+
+  // Lightbox State
+  const [lightboxMedia, setLightboxMedia] = useState<{ type: 'image' | 'video', url: string, caption?: string } | null>(null);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxMedia(null);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, []);
 
   const mainScrollRef = useRef<HTMLElement>(null);
   const resizeRef = useRef<{ blockId: string; startX: number; startWidth: number } | null>(null);
@@ -639,6 +697,22 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       pushToHistory(next, true);
       return next;
     });
+  };
+
+  const handleMediaInteraction = (blockId: string, itemId: string, payload: any) => {
+    if (payload.lightbox) {
+      const block = activePage?.blocks?.find(b => b.id === blockId);
+      const item = block?.mediaItems?.find(i => i.id === itemId);
+      if (item) {
+        setLightboxMedia({
+          type: (block?.type === 'video' || item.url.endsWith('.mp4') || item.url.includes('video')) ? 'video' : 'image',
+          url: item.url,
+          caption: item.caption
+        });
+      }
+    } else {
+      handleUpdateMediaItem(blockId, itemId, payload);
+    }
   };
 
   const handleDeleteMediaItem = (blockId: string, itemId: string) => {
@@ -1025,12 +1099,12 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
                                   type={block.type as 'image' | 'video'}
                                   item={item}
                                   isEditing={isEditing}
-                                  onUpdate={(u) => handleUpdateMediaItem(block.id, item.id, u)}
+                                  onUpdate={(u) => handleMediaInteraction(block.id, item.id, u)}
                                   onDelete={() => handleDeleteMediaItem(block.id, item.id)}
                                   videoOptions={{
                                     autoplay: block.videoAutoplay,
-                                    controls: block.videoControls,
-                                    muted: block.videoMuted,
+                                    controls: block.videoControls !== false,
+                                    muted: block.videoAutoplay || block.videoHoverToPlay,
                                     hoverToPlay: block.videoHoverToPlay
                                   }}
                                 />
@@ -1125,6 +1199,64 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
               ))}
               <button onClick={() => { setIsSettingsOpen(false); addToast('Security parameters updated', 'success'); }} className="w-full bg-white text-black py-3 rounded font-black text-[10px] uppercase tracking-widest mt-4 active:scale-95 transition-all">Save and Close</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Overlay */}
+      {lightboxMedia && (
+        <div
+          className="fixed inset-0 z-[500] bg-black/95 backdrop-blur-md flex flex-col animate-in fade-in duration-200"
+          onClick={() => setLightboxMedia(null)}
+        >
+          {/* Toolbar */}
+          <div className="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent absolute top-0 inset-x-0 z-20">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#D4AF37] flex items-center justify-center text-black font-black text-xs">P</div>
+              <div className="text-white font-bold text-sm tracking-tight">{lightboxMedia.caption || 'Preview'}</div>
+            </div>
+            <div className="flex items-center gap-4">
+              <a
+                href={lightboxMedia.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download
+                onClick={(e) => e.stopPropagation()}
+                className="p-2 text-zinc-400 hover:text-white transition-colors rounded-full hover:bg-white/10"
+                title="Download"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              </a>
+              <button
+                onClick={() => setLightboxMedia(null)}
+                className="p-2 text-zinc-400 hover:text-white transition-colors rounded-full hover:bg-white/10"
+              >
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 flex items-center justify-center p-4 overflow-hidden relative">
+            {lightboxMedia.type === 'image' ? (
+              <img
+                src={lightboxMedia.url}
+                className="max-h-[85vh] max-w-[90vw] object-contain shadow-2xl rounded-sm animate-in zoom-in-95 duration-300"
+                onClick={(e) => e.stopPropagation()}
+              />
+            ) : (
+              <div
+                className="w-full max-w-5xl aspect-video bg-black rounded-lg overflow-hidden shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <video
+                  src={lightboxMedia.url}
+                  className="w-full h-full object-contain"
+                  controls
+                  autoPlay
+                />
+              </div>
+            )}
           </div>
         </div>
       )}
