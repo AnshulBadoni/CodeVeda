@@ -458,6 +458,15 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
       .filter(p => !!p);
   }, [pageOrder, contentMap, searchQuery]);
 
+  const sidebarSections = useMemo(() => {
+    return pageOrder.map(id => {
+      const page = contentMap[id];
+      // Fallback to formatted ID if page not found (shouldn't happen for valid pages)
+      const label = page ? page.title : id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      return { id, label };
+    });
+  }, [pageOrder, contentMap]);
+
   const filteredBlocks = useMemo(() => {
     if (!activePage?.blocks) return [];
     if (!searchQuery) return activePage.blocks;
@@ -902,7 +911,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
         projectName={project.name}
         activeSection={activeSection}
         onSectionChange={setActiveSection}
-        sections={pageOrder}
+        sections={sidebarSections}
         onAddSection={() => setIsAddModalOpen(true)}
         onDeleteSection={handleDeletePage}
         onMoveSection={handleMovePage}

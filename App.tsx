@@ -21,9 +21,10 @@ const App: React.FC = () => {
   const loadWorkspaces = useCallback(async () => {
     setLoading(true);
     const data = await sanityService.fetchProjects();
-    
+
+    let finalProjects = data;
     if (data.length === 0) {
-      setProjects([
+      finalProjects = [
         {
           id: 'setup-guide',
           name: 'CoVedA Core',
@@ -35,39 +36,77 @@ const App: React.FC = () => {
           location: 'Global',
           date: 'Feb 2025'
         }
-      ]);
-    } else {
-      setProjects(data);
+      ];
     }
+    setProjects(finalProjects);
+
+    // Initial Route Handling
+    const path = window.location.pathname.slice(1);
+    if (path) {
+      const match = finalProjects.find(p => p.id === path);
+      if (match) {
+        setSelectedProject(match);
+      } else {
+        // Redirect to home if path doesn't match a project
+        window.history.replaceState(null, '', '/');
+      }
+    }
+
     setLoading(false);
   }, []);
 
   useEffect(() => {
     loadWorkspaces();
+
     // Default to dark mode on initial load
     document.documentElement.classList.add('dark');
 
+    // Handle Browser Back/Forward
+    const handlePopState = () => {
+      const path = window.location.pathname.slice(1);
+      if (!path) {
+        setSelectedProject(null);
+      } else {
+        // We assume projects are already loaded by now
+        setProjects(currentProjects => {
+          const match = currentProjects.find(p => p.id === path);
+          if (match) setSelectedProject(match);
+          return currentProjects;
+        });
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
     // CoVedA Guardian: DevTools Obfuscation & Security Messaging
     const securityInterval = setInterval(() => {
-      // Clear console and show security warning
       console.clear();
       console.log(
-        "%cSTOP!", 
+        "%cSTOP!",
         "color: #ff0000; font-size: 60px; font-weight: bold; -webkit-text-stroke: 1px black; font-family: sans-serif;"
       );
       console.log(
-        "%cThis is a restricted CoVedA environment. Accessing the console or network parameters is strictly prohibited by security policy.", 
+        "%cThis is a restricted CoVedA environment. Accessing the console or network parameters is strictly prohibited by security policy.",
         "color: #D4AF37; font-size: 14px; font-weight: bold; font-family: sans-serif;"
       );
-      
-      // Injecting security message into the Network tab via failed fetch
-      fetch('/SECURITY_ERROR_WE_DONT_ALLOW_THIS_ACCESS').catch(() => {});
+      fetch('/SECURITY_ERROR_WE_DONT_ALLOW_THIS_ACCESS').catch(() => { });
     }, 2500);
 
-    return () => clearInterval(securityInterval);
+    return () => {
+      clearInterval(securityInterval);
+      window.removeEventListener('popstate', handlePopState);
+    };
   }, [loadWorkspaces]);
 
-  const handleBack = () => setSelectedProject(null);
+  const handleSelectProject = (project: Project) => {
+    setSelectedProject(project);
+    window.history.pushState(null, '', `/${project.id}`);
+  };
+
+  const handleBack = () => {
+    setSelectedProject(null);
+    window.history.pushState(null, '', '/');
+  };
 
   if (loading && projects.length === 0) {
     return (
@@ -82,17 +121,17 @@ const App: React.FC = () => {
     <div className="min-h-screen">
       <ConsoleGuard />
       {!selectedProject ? (
-        <ProjectList 
-          projects={projects} 
-          onSelectProject={setSelectedProject} 
+        <ProjectList
+          projects={projects}
+          onSelectProject={handleSelectProject}
           onRefresh={loadWorkspaces}
           onToggleTheme={toggleTheme}
           theme={theme}
         />
       ) : (
-        <DocumentationView 
-          project={selectedProject} 
-          onBack={handleBack} 
+        <DocumentationView
+          project={selectedProject}
+          onBack={handleBack}
           onToggleTheme={toggleTheme}
           theme={theme}
         />

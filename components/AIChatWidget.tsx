@@ -35,9 +35,12 @@ const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isO
     setIsTyping(true);
 
     try {
-      const response = await fetch('https://text.pollinations.ai/', {
+      const response = await fetch('https://gen.pollinations.ai/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer sk_w4lQfdzIHzCWT0lHzLhK4ABJSdpICte0'
+        },
         body: JSON.stringify({
           messages: [
             {
@@ -46,18 +49,18 @@ const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isO
               The current documentation context is from a page titled "${pageTitle}".
               The page content is: ${pageContext}. 
               Answer questions based on this context. Be professional, concise, and helpful. 
-              Use markdown for formatting.`
+              Use markdown for formatting. Remeber you are helping part of document so don't make it complex keep it simple, precise and concise`
             },
             ...messages,
             { role: 'user', content: userMessage }
           ],
-          model: 'openai',
+          model: 'gemini-fast',
           private: true
         })
       });
 
-      const data = await response.text();
-      setMessages(prev => [...prev, { role: 'assistant', content: data }]);
+      const data = await response.json();
+      setMessages(prev => [...prev, { role: 'assistant', content: data?.choices?.[0]?.message?.content }]);
     } catch (error) {
       setMessages(prev => [...prev, { role: 'assistant', content: "Err: Connectivity failed with the logic layer. Please check registry status." }]);
     } finally {
@@ -114,8 +117,8 @@ const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isO
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
               <div className={`max-w-[90%] px-5 py-4 rounded-2xl text-[14px] leading-relaxed shadow-sm ${m.role === 'user'
-                  ? 'bg-[#00334E] text-white rounded-tr-none'
-                  : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-tl-none text-zinc-800 dark:text-zinc-200'
+                ? 'bg-[#00334E] text-white rounded-tr-none'
+                : 'bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-tl-none text-zinc-800 dark:text-zinc-200'
                 }`}>
                 {m.content}
               </div>
