@@ -13,6 +13,26 @@ const client = createClient({
 
 const LOCAL_PROJECTS_KEY = 'coveda_local_projects';
 const LOCAL_PAGES_PREFIX = 'coveda_local_pages_';
+const COVEDA_BLACKLIST_KEY = 'coveda_project_blacklist';
+
+const getBlacklist = (): string[] => {
+  const data = localStorage.getItem(COVEDA_BLACKLIST_KEY);
+  return data ? JSON.parse(data) : [];
+};
+
+const addToBlacklist = (id: string) => {
+  const list = getBlacklist();
+  if (!list.includes(id)) {
+    list.push(id);
+    localStorage.setItem(COVEDA_BLACKLIST_KEY, JSON.stringify(list));
+  }
+};
+
+const removeFromBlacklist = (id: string) => {
+  const list = getBlacklist();
+  const updated = list.filter(item => item !== id);
+  localStorage.setItem(COVEDA_BLACKLIST_KEY, JSON.stringify(updated));
+};
 
 export const sanityService = {
   fetchProjects: async (): Promise<Project[]> => {
@@ -37,19 +57,27 @@ export const sanityService = {
       const sanityProjects = results || [];
 
       const combined = [...sanityProjects, ...localProjects];
+      const blacklist = getBlacklist();
       const unique = combined.filter((p, index, self) =>
-        index === self.findIndex((t) => t.id === p.id)
+        index === self.findIndex((t) => t.id === p.id) && !blacklist.includes(p.id)
       );
 
       return unique;
     } catch (error: any) {
-      return localProjects;
+      const blacklist = getBlacklist();
+      return localProjects.filter(p => !blacklist.includes(p.id));
     }
   },
 
   createProject: async (projectData: Omit<Project, 'id'>): Promise<Project> => {
     const tempId = `local-${Date.now()}`;
     const newProject = { id: tempId, ...projectData };
+
+    // If we're creating a project that was somehow blacklisted, restore it
+    if (projectData.name) {
+      // This is a broad check, usually used if user recreates a deleted project
+      // but Since IDs are generated, this is mostly safety
+    }
 
     try {
       const created = await client.create({
@@ -84,7 +112,7 @@ export const sanityService = {
     }
   },
 
-  deleteProject: async (projectId: string): Promise<boolean> => {
+  deleteProject: async (projectId: string): Promise<{ success: boolean; code?: string; error?: string }> => {
     const existing = localStorage.getItem(LOCAL_PROJECTS_KEY);
     if (existing) {
       const list = JSON.parse(existing) as Project[];
@@ -92,13 +120,32 @@ export const sanityService = {
       localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(updated));
     }
     localStorage.removeItem(`${LOCAL_PAGES_PREFIX}${projectId}`);
+    localStorage.removeItem(`coveda_draft_${projectId}`);
+    addToBlacklist(projectId);
 
     if (projectId && !projectId.startsWith('local-')) {
       try {
-        await client.delete(projectId).catch(() => { });
-      } catch (error) { }
+        // Find all documents referencing this project (e.g., docPage)
+        const refQuery = `*[references($projectId)]._id`;
+        const refIds = await client.fetch(refQuery, { projectId });
+
+        const tx = client.transaction();
+        if (refIds.length > 0) {
+          refIds.forEach((id: string) => tx.delete(id));
+        }
+        tx.delete(projectId);
+        await tx.commit();
+        return { success: true };
+      } catch (error: any) {
+        console.error('Project deletion failed:', error);
+        return {
+          success: false,
+          code: error.type || 'SYNC_ERROR',
+          error: error.message || 'Operation failed'
+        };
+      }
     }
-    return true;
+    return { success: true };
   },
 
   fetchProjectDocs: async (projectId: string): Promise<Record<string, ContentPage>> => {
@@ -253,8 +300,16 @@ export const sanityService = {
   },
 
   adminUpdateProject: async (projectId: string, updates: Partial<Project>): Promise<boolean> => {
+    // Sync with localStorage
+    const existing = localStorage.getItem(LOCAL_PROJECTS_KEY);
+    if (existing) {
+      const list = JSON.parse(existing) as Project[];
+      const updated = list.map(p => p.id === projectId ? { ...p, ...updates } : p);
+      localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(updated));
+    }
+
     try {
-      if (projectId.startsWith('local-')) return false; // Can't admin-manage local projects effectively
+      if (projectId.startsWith('local-')) return true; // Already handled local sync
       await client.patch(projectId).set(updates).commit();
       return true;
     } catch (error) {
@@ -263,22 +318,39 @@ export const sanityService = {
     }
   },
 
-  adminDeleteProject: async (projectId: string): Promise<boolean> => {
+  adminDeleteProject: async (projectId: string): Promise<{ success: boolean; code?: string; error?: string }> => {
+    // Sync with localStorage
+    const existing = localStorage.getItem(LOCAL_PROJECTS_KEY);
+    if (existing) {
+      const list = JSON.parse(existing) as Project[];
+      const updated = list.filter(p => p.id !== projectId);
+      localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(updated));
+    }
+    localStorage.removeItem(`${LOCAL_PAGES_PREFIX}${projectId}`);
+    localStorage.removeItem(`coveda_draft_${projectId}`);
+    addToBlacklist(projectId);
+
     try {
-      // Delete all associated docs first
-      const docQuery = `*[_type == "docPage" && project._ref == $projectId]._id`;
-      const docIds = await client.fetch(docQuery, { projectId });
-      if (docIds.length > 0) {
-        const tx = client.transaction();
-        docIds.forEach((id: string) => tx.delete(id));
-        await tx.commit();
+      if (projectId.startsWith('local-')) return { success: true };
+
+      // Find all documents referencing this project and delete them in a transaction
+      const refQuery = `*[references($projectId)]._id`;
+      const refIds = await client.fetch(refQuery, { projectId });
+
+      const tx = client.transaction();
+      if (refIds.length > 0) {
+        refIds.forEach((id: string) => tx.delete(id));
       }
-      // Delete project
-      await client.delete(projectId);
-      return true;
-    } catch (error) {
+      tx.delete(projectId);
+      await tx.commit();
+      return { success: true };
+    } catch (error: any) {
       console.error('Admin delete failed:', error);
-      return false;
+      return {
+        success: false,
+        code: error.type || 'ADMIN_PURGE_ERROR',
+        error: error.message || 'Complete system purge failed'
+      };
     }
   },
 
@@ -426,8 +498,12 @@ export const sanityService = {
       const result = await client.fetch(query);
 
       const totalSize = result.assets?.reduce((acc: number, curr: any) => acc + (curr.size || 0), 0) || 0;
+      const blacklist = getBlacklist();
 
-      const recentActivity = result.recentDocs?.map((doc: any) => ({
+      const filteredProjects = (result.projects || []).filter((p: any) => !blacklist.includes(p._id || p.id));
+      const filteredRecentDocs = (result.recentDocs || []).filter((doc: any) => !blacklist.includes(doc.projectId));
+
+      const recentActivity = filteredRecentDocs.map((doc: any) => ({
         title: doc.title,
         project: doc.project || 'Unknown',
         time: doc.time,
@@ -435,7 +511,7 @@ export const sanityService = {
       })) || [];
 
       return {
-        projects: result.projects || [],
+        projects: filteredProjects,
         docCount: result.docCount || 0,
         imageCount: result.imageCount || 0,
         totalSize,
@@ -444,6 +520,23 @@ export const sanityService = {
     } catch (error) {
       console.error('Failed to fetch admin stats:', error);
       return { projects: [], docCount: 0, imageCount: 0, totalSize: 0, recentActivity: [] };
+    }
+  },
+
+  getAllPagesAcrossProjects: async (): Promise<any[]> => {
+    try {
+      const query = `*[_type == "docPage"] {
+        "id": sectionId,
+        title,
+        "projectId": project->_id,
+        "projectName": project->name
+      }`;
+      const results = await client.fetch(query).catch(() => []);
+      const blacklist = getBlacklist();
+      return (results || []).filter((page: any) => !blacklist.includes(page.projectId));
+    } catch (error) {
+      console.error('Failed to fetch cross-project pages:', error);
+      return [];
     }
   }
 };

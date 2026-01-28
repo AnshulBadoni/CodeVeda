@@ -44,6 +44,7 @@ export interface DocBlock {
   videoControls?: boolean;
   videoMuted?: boolean;
   videoHoverToPlay?: boolean;
+  editorMode?: 'edit' | 'preview';
 }
 
 export interface ContentPage {

@@ -20,10 +20,16 @@ interface SearchResult {
     project: string;
 }
 
+interface Toast {
+    id: number;
+    message: string;
+    type: 'success' | 'error' | 'info';
+}
+
 const COLORS = ['#D4AF37', '#00334E', '#A1A1AA', '#FFFFFF'];
 const ACCENT_GOLD = '#D4AF37';
 
-const AdminDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+const AdminDashboard: React.FC<{ onBack: () => void, onRefresh?: () => void }> = ({ onBack, onRefresh }) => {
     const [stats, setStats] = useState<AdminStats | null>(null);
     const [loading, setLoading] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -38,6 +44,7 @@ const AdminDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     const [isExporting, setIsExporting] = useState(false);
     const [confirmAction, setConfirmAction] = useState<{ type: 'delete' | 'reset', projectId: string } | null>(null);
     const [selectedProject, setSelectedProject] = useState<(Project & { docCount?: number }) | null>(null);
+    const [toasts, setToasts] = useState<Toast[]>([]);
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -135,10 +142,28 @@ const AdminDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         loadStats(); // Refresh
     };
 
+    const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
+        const id = Date.now();
+        setToasts(prev => [...prev, { id, message, type }]);
+        setTimeout(() => {
+            setToasts(prev => prev.filter(t => t.id !== id));
+        }, 4000);
+    };
+
     const handleDeleteProject = async (id: string) => {
-        await sanityService.adminDeleteProject(id);
-        setConfirmAction(null);
-        loadStats();
+        try {
+            const result = await sanityService.adminDeleteProject(id);
+            if (result.success) {
+                showToast('Executive project purge complete', 'success');
+                setConfirmAction(null);
+                loadStats();
+                if (onRefresh) onRefresh();
+            } else {
+                showToast(`Executive purge failed: ${result.code || 'UNKNOWN'}`, 'error');
+            }
+        } catch (err) {
+            showToast('Critical synchronization failure', 'error');
+        }
     };
 
     if (!isAuthenticated) {
@@ -506,6 +531,16 @@ const AdminDashboard: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 isOpen={isChatOpen}
                 onClose={() => setIsChatOpen(false)}
             />
+
+            {/* Toasts */}
+            <div className="fixed bottom-6 right-6 z-[250] space-y-3 pointer-events-none">
+                {toasts.map(t => (
+                    <div key={t.id} className="pointer-events-auto px-6 py-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex items-center gap-4 transition-all animate-in slide-in-from-right duration-300">
+                        <div className={`w-2 h-2 rounded-full ${t.type === 'success' ? 'bg-green-500' : t.type === 'error' ? 'bg-red-500' : 'bg-[#D4AF37]'}`} />
+                        <span className="text-xs font-black uppercase tracking-widest text-zinc-900 dark:text-white">{t.message}</span>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 };

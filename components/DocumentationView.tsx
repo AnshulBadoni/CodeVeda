@@ -1,5 +1,7 @@
 
 import React, { useState, useEffect, useRef, memo, useCallback, useMemo } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Project, SectionType, ContentPage, DocBlock, UserAccessLevel, ProjectSettings } from '../types';
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
@@ -12,6 +14,7 @@ interface DocumentationViewProps {
   onBack: () => void;
   onToggleTheme: () => void;
   theme: 'light' | 'dark';
+  initialSectionId?: string;
 }
 
 interface Toast {
@@ -291,18 +294,31 @@ const QuickStartIndex = ({ pages, onSelect }: { pages: ContentPage[], onSelect: 
   </div>
 );
 
-const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialProject, onBack, onToggleTheme, theme }) => {
-  const [project] = useState(initialProject);
-  const [activeSection, setActiveSection] = useState<SectionType>(project.id === 'setup-guide' ? 'setup' : 'dashboard');
+const DocumentationView: React.FC<DocumentationViewProps> = ({ project, onBack, onToggleTheme, theme, initialSectionId }) => {
+  const [activeSection, setActiveSection] = useState<SectionType>(initialSectionId || (project.id === 'setup-guide' ? 'setup' : 'dashboard'));
   const [contentMap, setContentMap] = useState<Record<string, ContentPage>>({});
-  const [pageOrder, setPageOrder] = useState<SectionType[]>([]);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isPublishing, setIsPublishing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [accessLevel, setAccessLevel] = useState<UserAccessLevel>('none');
+  const [wsSettings, setWsSettings] = useState<ProjectSettings>(project.settings || { isLocked: false });
+
+  // Sync active section when initialSectionId prop changes (e.g. from internal link)
+  useEffect(() => {
+    if (initialSectionId) {
+      setActiveSection(initialSectionId);
+    }
+  }, [initialSectionId]);
+
+  const [pageOrder, setPageOrder] = useState<SectionType[]>([]);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
+  const [isPagePickerOpen, setIsPagePickerOpen] = useState(false);
+  const [allPages, setAllPages] = useState<any[]>([]);
+  const [pagePickerTargetBlockId, setPagePickerTargetBlockId] = useState<string | null>(null);
+  const [pagePickerSearch, setPagePickerSearch] = useState('');
   const [newPageTitle, setNewPageTitle] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
@@ -320,8 +336,6 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
   const isHistoryUpdate = useRef(false);
   const historyDebounceRef = useRef<number | null>(null);
 
-  const [accessLevel, setAccessLevel] = useState<UserAccessLevel>('none');
-  const [wsSettings, setWsSettings] = useState<ProjectSettings>(project.settings || { isLocked: false });
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
 
@@ -335,6 +349,13 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
   }, []);
+
+  // Sync URL with active section
+  useEffect(() => {
+    const baseUrl = `/${project.id}`;
+    const newUrl = activeSection === 'dashboard' || activeSection === 'setup' ? baseUrl : `${baseUrl}/${activeSection}`;
+    window.history.replaceState(null, '', newUrl);
+  }, [activeSection, project.id]);
 
   const mainScrollRef = useRef<HTMLElement>(null);
   const resizeRef = useRef<{ blockId: string; startX: number; startWidth: number } | null>(null);
@@ -747,6 +768,31 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     });
   };
 
+  const openPagePicker = async (blockId: string) => {
+    setIsPagePickerOpen(true);
+    setPagePickerTargetBlockId(blockId);
+    if (allPages.length === 0) {
+      const pages = await sanityService.getAllPagesAcrossProjects();
+      setAllPages(pages);
+    }
+  };
+
+  const handleSelectPage = (page: any) => {
+    if (!pagePickerTargetBlockId) return;
+    const section = contentMap[activeSection];
+    if (!section || !section.blocks) return;
+
+    const block = section.blocks.find(b => b.id === pagePickerTargetBlockId);
+    if (block && block.type === 'text') {
+      const link = `[${page.title}](/${page.projectId}/${page.id})`;
+      // Try to insert at the end for simplicity, or we could do more complex cursor logic
+      updateBlock(pagePickerTargetBlockId, { content: block.content + (block.content.endsWith(' ') || block.content === '' ? '' : ' ') + link }, true);
+      addToast(`Linked to ${page.title}`, 'success');
+    }
+    setIsPagePickerOpen(false);
+    setPagePickerTargetBlockId(null);
+  };
+
   const handleSave = async () => {
     if (!activePage) return;
     setIsPublishing(true);
@@ -784,6 +830,15 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     addToast('Registry Synchronized', 'info');
   };
 
+  const handleShare = () => {
+    const url = window.location.href;
+    navigator.clipboard.writeText(url).then(() => {
+      addToast('Deep link copied to clipboard', 'success');
+    }).catch(() => {
+      addToast('Failed to copy link', 'error');
+    });
+  };
+
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -814,26 +869,65 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
     }
   }, [addBlock]);
 
-  const parseMarkdown = (text: string) => {
-    if (!text) return '';
-    return text
-      .replace(/^###[ ]?(.*$)/gim, '<h3 class="text-lg font-black text-[#00334E] dark:text-white mt-8 mb-3 tracking-tight">$1</h3>')
-      .replace(/^##[ ]?(.*$)/gim, '<h2 class="text-xl font-black text-[#00334E] dark:text-white mt-10 mb-4 tracking-tight">$1</h2>')
-      .replace(/^#[ ]?(.*$)/gim, '<h1 class="text-2xl font-black text-[#00334E] dark:text-white mt-12 mb-6 tracking-tight">$1</h1>')
-      .replace(/^>[ ]?(.*$)/gim, '<blockquote class="border-l-4 border-zinc-200 dark:border-zinc-800 pl-4 py-2 my-6 italic text-zinc-500 dark:text-zinc-400">$1</blockquote>')
-      .replace(/^(\d+)\.[ ]?(.*$)/gim, '<li class="ml-6 list-decimal mb-1 pl-1">$2</li>')
-      .replace(/^[\-|\*][ ]?(.*$)/gim, '<li class="ml-6 list-disc mb-1 pl-1">$1</li>')
-      .replace(/\*\*(.*?)\*\*/g, '<strong class="font-black">$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
-      .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="text-[#D4AF37] font-bold underline decoration-zinc-300 dark:decoration-zinc-700 hover:decoration-[#D4AF37] transition-all">$1</a>')
-      .split(/\n\n+/)
-      .map(p => {
-        const trimmed = p.trim();
-        if (!trimmed) return '';
-        if (trimmed.startsWith('<h') || trimmed.startsWith('<blockquote') || trimmed.startsWith('<li')) return trimmed;
-        return `<p class="mb-5 leading-relaxed text-zinc-600 dark:text-zinc-300">${trimmed.replace(/\n/g, '<br/>')}</p>`;
-      })
-      .join('');
+  const MarkdownRenderer = ({ content }: { content: string }) => {
+    return (
+      <div className="doc-content-rich text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          components={{
+            h1: ({ children }) => <h1 className="text-2xl font-black text-[#00334E] dark:text-white mt-12 mb-6 tracking-tight">{children}</h1>,
+            h2: ({ children }) => <h2 className="text-xl font-black text-[#00334E] dark:text-white mt-10 mb-4 tracking-tight">{children}</h2>,
+            h3: ({ children }) => <h3 className="text-lg font-black text-[#00334E] dark:text-white mt-8 mb-3 tracking-tight">{children}</h3>,
+            p: ({ children }) => <p className="mb-5 leading-relaxed">{children}</p>,
+            blockquote: ({ children }) => <blockquote className="border-l-4 border-zinc-200 dark:border-zinc-800 pl-4 py-2 my-6 italic text-zinc-500 dark:text-zinc-400">{children}</blockquote>,
+            ul: ({ children }) => <ul className="ml-6 list-disc mb-4 space-y-1">{children}</ul>,
+            ol: ({ children }) => <ol className="ml-6 list-decimal mb-4 space-y-1">{children}</ol>,
+            li: ({ children }) => <li className="pl-1">{children}</li>,
+            a: ({ children, href }) => {
+              const isInternal = href?.startsWith('/') || (href && !href.includes('://'));
+              const handleClick = (e: React.MouseEvent) => {
+                if (isInternal && href) {
+                  e.preventDefault();
+                  window.history.pushState(null, '', href.startsWith('/') ? href : `/${project.id}/${href}`);
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }
+              };
+              return (
+                <a
+                  href={href}
+                  onClick={handleClick}
+                  target={isInternal ? undefined : "_blank"}
+                  rel={isInternal ? undefined : "noopener noreferrer"}
+                  className="text-[#D4AF37] font-bold underline decoration-zinc-300 dark:decoration-zinc-700 hover:decoration-[#D4AF37] transition-all"
+                >
+                  {children}
+                </a>
+              );
+            },
+            code: ({ node, inline, className, children, ...props }: any) => {
+              const match = /language-(\w+)/.exec(className || '');
+              return !inline && match ? (
+                <CodeBlock code={String(children).replace(/\n$/, '')} />
+              ) : (
+                <code className="bg-zinc-100 dark:bg-zinc-800 rounded px-1.5 py-0.5 text-[13px] font-mono" {...props}>
+                  {children}
+                </code>
+              );
+            },
+            table: ({ children }) => (
+              <div className="overflow-x-auto my-6 border border-zinc-200 dark:border-zinc-800 rounded-lg">
+                <table className="w-full text-left text-sm border-collapse">{children}</table>
+              </div>
+            ),
+            thead: ({ children }) => <thead className="bg-zinc-50 dark:bg-zinc-900/50">{children}</thead>,
+            th: ({ children }) => <th className="p-3 font-bold border-b border-zinc-200 dark:border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-500">{children}</th>,
+            td: ({ children }) => <td className="p-3 border-b border-zinc-100 dark:border-zinc-800/50 text-zinc-600 dark:text-zinc-400">{children}</td>,
+          }}
+        >
+          {content}
+        </ReactMarkdown>
+      </div>
+    );
   };
 
   const getGridClass = (layout: string | undefined, cols: number | undefined) => {
@@ -1034,6 +1128,7 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
           onTogglePageNav={() => setIsPageNavOpen(!isPageNavOpen)}
           onSync={handleSync}
+          onShare={handleShare}
         />
         <div className="flex-1 flex overflow-hidden">
           <main ref={mainScrollRef} className="flex-1 overflow-y-auto px-4 md:px-16 py-8 md:py-12 scroll-smooth">
@@ -1089,7 +1184,58 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
                       <div className={`${block.align === 'center' ? 'text-center' : block.align === 'right' ? 'text-right' : 'text-left'}`}>
                         {block.heading && !isEditing && <h2 className="text-[11px] font-bold mb-4 tracking-[0.3em] text-[#D4AF37] uppercase">{block.heading}</h2>}
                         {isEditing && <input value={block.heading || ''} onChange={(e) => updateBlock(block.id, { heading: e.target.value }, true)} placeholder="Section Header" className="text-[11px] font-bold tracking-[0.2em] uppercase bg-transparent text-[#D4AF37] focus:outline-none w-full mb-4" />}
-                        {block.type === 'text' && (isEditing ? (<textarea value={block.content} onChange={(e) => updateBlock(block.id, { content: e.target.value }, true)} className="w-full bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded p-4 text-sm focus:outline-none min-h-[160px] resize-none" />) : (<div className="doc-content-rich text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-300" dangerouslySetInnerHTML={{ __html: parseMarkdown(block.content) }} />))}
+                        {block.type === 'text' && (
+                          isEditing ? (
+                            <div className="space-y-3">
+                              <div className="flex gap-2 mb-2 p-1 bg-zinc-100/50 dark:bg-zinc-900/50 rounded-lg w-fit border border-zinc-200 dark:border-zinc-800">
+                                <button
+                                  onClick={() => updateBlock(block.id, { editorMode: 'edit' } as any)}
+                                  className={`px-3 py-1.5 text-[10px] font-black uppercase tracking-widest rounded ${(!block.editorMode || block.editorMode === 'edit') ? 'bg-white dark:bg-zinc-800 text-[#00334E] dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'}`}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => updateBlock(block.id, { editorMode: 'preview' } as any)}
+                                  className={`px-3 py-1.5 text-[10px] font-black uppercase tracking-widest rounded ${block.editorMode === 'preview' ? 'bg-white dark:bg-zinc-800 text-[#00334E] dark:text-white shadow-sm' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-300'}`}
+                                >
+                                  Preview
+                                </button>
+                                <div className="w-[1px] h-4 bg-zinc-200 dark:bg-zinc-800 self-center mx-1" />
+                                <button
+                                  onClick={() => openPagePicker(block.id)}
+                                  className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest rounded text-zinc-500 hover:text-[#D4AF37] transition-colors flex items-center gap-1.5"
+                                >
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.828a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                  </svg>
+                                  Link Page
+                                </button>
+                              </div>
+                              {(!block.editorMode || block.editorMode === 'edit') ? (
+                                <textarea
+                                  value={block.content}
+                                  onChange={(e) => {
+                                    updateBlock(block.id, { content: e.target.value }, true);
+                                    e.target.style.height = 'inherit';
+                                    e.target.style.height = `${e.target.scrollHeight}px`;
+                                  }}
+                                  onFocus={(e) => {
+                                    e.target.style.height = 'inherit';
+                                    e.target.style.height = `${e.target.scrollHeight}px`;
+                                  }}
+                                  className="w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 text-[14px] leading-relaxed dark:text-zinc-200 focus:outline-none focus:border-[#D4AF37] min-h-[160px] resize-none overflow-hidden transition-all placeholder:text-zinc-400"
+                                  placeholder="Compose with Markdown..."
+                                />
+                              ) : (
+                                <div className="p-6 bg-white dark:bg-zinc-900/30 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800">
+                                  <MarkdownRenderer content={block.content} />
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <MarkdownRenderer content={block.content} />
+                          )
+                        )}
                         {block.type === 'code' && (<div className={getGridClass(block.layout, block.gridCols)}>{(block.mediaItems || (block.content ? [{ id: block.id + '-legacy', url: block.content, caption: '' }] : [])).map(item => (<div key={item.id} className="relative group/citem">{isEditing ? (<div className="space-y-2"><textarea value={item.url} onChange={(e) => handleUpdateMediaItem(block.id, item.id, { url: e.target.value })} className="w-full bg-black border border-zinc-800 rounded p-4 text-xs font-mono min-h-[160px] text-zinc-300" /><button onClick={() => handleDeleteMediaItem(block.id, item.id)} className="text-[9px] font-bold text-red-500 uppercase">Remove Snippet</button></div>) : <CodeBlock code={item.url} />}</div>))}</div>)}
                         {(block.type === 'image' || block.type === 'video') && (
                           <div className={getGridClass(block.layout, block.gridCols)}>
@@ -1290,6 +1436,75 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project: initialP
               <input autoFocus required value={newPageTitle} onChange={e => setNewPageTitle(e.target.value)} className="w-full bg-black border border-zinc-800 rounded px-4 py-3 text-sm text-white focus:outline-none focus:border-[#D4AF37]" placeholder="Page Title" />
               <div className="flex gap-3"><button type="button" onClick={() => setIsAddModalOpen(false)} className="flex-1 py-3 text-[10px] font-black uppercase border border-zinc-800 text-zinc-500 hover:text-white transition-colors">Cancel</button><button type="submit" className="flex-1 py-3 text-[10px] font-black uppercase bg-white text-black active:scale-95 transition-all">Provision</button></div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Page Picker Modal */}
+      {isPagePickerOpen && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-6 bg-black/60 backdrop-blur-md">
+          <div className="bg-[#18181b] border border-zinc-800 w-full max-w-lg rounded-xl overflow-hidden shadow-2xl animate-in zoom-in-95">
+            <div className="px-8 py-6 border-b border-zinc-800 flex justify-between items-center">
+              <div>
+                <h2 className="text-sm font-black uppercase tracking-[0.2em] text-[#D4AF37]">Reference Library</h2>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase mt-1">Select a layer to interconnect</p>
+              </div>
+              <button
+                onClick={() => { setIsPagePickerOpen(false); setPagePickerTargetBlockId(null); }}
+                className="text-zinc-500 hover:text-white p-2 hover:bg-white/5 rounded-full transition-all"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2} /></svg>
+              </button>
+            </div>
+
+            <div className="p-8 space-y-6">
+              <div className="relative">
+                <input
+                  autoFocus
+                  value={pagePickerSearch}
+                  onChange={e => setPagePickerSearch(e.target.value)}
+                  className="w-full bg-black border border-zinc-800 rounded-lg px-6 py-4 text-xs text-white focus:outline-none focus:border-[#D4AF37] transition-colors"
+                  placeholder="Filter by title or project..."
+                />
+                <svg className="w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeWidth={2.5} /></svg>
+              </div>
+
+              <div className="max-h-[400px] overflow-y-auto pr-2 space-y-2 custom-scrollbar">
+                {allPages
+                  .filter(p =>
+                    p.title.toLowerCase().includes(pagePickerSearch.toLowerCase()) ||
+                    p.projectName.toLowerCase().includes(pagePickerSearch.toLowerCase())
+                  )
+                  .map((p, idx) => (
+                    <button
+                      key={`${p.projectId}-${p.id}-${idx}`}
+                      onClick={() => handleSelectPage(p)}
+                      className="w-full group flex items-center justify-between p-4 bg-zinc-900/50 hover:bg-[#D4AF37]/10 border border-zinc-800 hover:border-[#D4AF37]/30 rounded-lg transition-all text-left"
+                    >
+                      <div>
+                        <div className="text-[11px] font-black text-white group-hover:text-[#D4AF37] transition-colors uppercase tracking-wider">{p.title}</div>
+                        <div className="text-[9px] font-bold text-zinc-500 uppercase mt-1 tracking-widest">{p.projectName}</div>
+                      </div>
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <svg className="w-4 h-4 text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" strokeWidth={2.5} /></svg>
+                      </div>
+                    </button>
+                  ))}
+
+                {allPages.length === 0 && (
+                  <div className="text-center py-12">
+                    <div className="w-10 h-10 border-2 border-zinc-800 border-t-[#D4AF37] rounded-full animate-spin mx-auto mb-4" />
+                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Scanning Registry...</p>
+                  </div>
+                )}
+
+                {allPages.length > 0 && allPages.filter(p =>
+                  p.title.toLowerCase().includes(pagePickerSearch.toLowerCase()) ||
+                  p.projectName.toLowerCase().includes(pagePickerSearch.toLowerCase())
+                ).length === 0 && (
+                    <p className="text-center py-8 text-[10px] font-bold text-zinc-500 uppercase tracking-widest">No matching layers found</p>
+                  )}
+              </div>
+            </div>
           </div>
         </div>
       )}

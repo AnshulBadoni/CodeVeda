@@ -13,6 +13,7 @@ interface TopNavProps {
   onToggleSidebar?: () => void;
   onTogglePageNav?: () => void;
   onSync?: () => void;
+  onShare?: () => void;
 }
 
 const TopNav: React.FC<TopNavProps> = ({
@@ -24,7 +25,8 @@ const TopNav: React.FC<TopNavProps> = ({
   onSearch,
   onToggleSidebar,
   onTogglePageNav,
-  onSync
+  onSync,
+  onShare
 }) => {
   return (
     <header className="flex items-center justify-between px-4 md:px-8 py-3 bg-white dark:bg-[#09090b] border-b border-zinc-200 dark:border-zinc-800 sticky top-0 z-50 select-none">
@@ -89,6 +91,16 @@ const TopNav: React.FC<TopNavProps> = ({
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 12h9.75M10.5 18h9.75M3 6h3m-3 6h3m-3 6h3" />
+          </svg>
+        </button>
+
+        <button
+          onClick={onShare}
+          className="p-2 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-all border border-transparent"
+          title="Share Page"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" />
           </svg>
         </button>
 

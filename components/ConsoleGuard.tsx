@@ -6,12 +6,12 @@ const ConsoleGuard: React.FC = () => {
 
   useEffect(() => {
     const threshold = 160;
-    
+
     const check = () => {
       // Method 1: Dimension check (Docked console)
       const widthDiff = window.outerWidth - window.innerWidth > threshold;
       const heightDiff = window.outerHeight - window.innerHeight > threshold;
-      
+
       // Method 2: Debugger timing check (Catch-all)
       const start = performance.now();
       debugger;
@@ -52,7 +52,7 @@ const ConsoleGuard: React.FC = () => {
           <h2 className="text-2xl font-black text-white tracking-tighter uppercase">Security Violation</h2>
           <div className="h-px w-24 bg-red-900/50 mx-auto" />
           <p className="text-zinc-400 text-sm font-medium leading-relaxed">
-            Developer Tools / Console inspection detected. 
+            Developer Tools / Console inspection detected.
             <br />
             <span className="text-red-500 font-bold">Please close the console to resume workspace access.</span>
           </p>

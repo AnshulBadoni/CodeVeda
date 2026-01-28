@@ -59,12 +59,59 @@ const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isO
             { role: 'user', content: userMessage }
           ],
           model: 'gemini-fast',
-          private: true
+          private: true,
+          stream: true
         })
       });
 
-      const data = await response.json();
-      setMessages(prev => [...prev, { role: 'assistant', content: data?.choices?.[0]?.message?.content }]);
+      if (!response.ok) throw new Error('Network response was not ok');
+
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) throw new Error('No reader available');
+
+      // Add placeholder assistant message
+      setMessages(prev => [...prev, { role: 'assistant', content: '' }]);
+      setIsTyping(false);
+
+      let accumulatedContent = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value);
+        const lines = chunk.split('\n');
+
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine || trimmedLine === 'data: [DONE]') continue;
+
+          if (trimmedLine.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(trimmedLine.slice(6));
+              const content = data.choices[0]?.delta?.content || '';
+              if (content) {
+                accumulatedContent += content;
+                setMessages(prev => {
+                  const newMessages = [...prev];
+                  const lastMessage = newMessages[newMessages.length - 1];
+                  if (lastMessage && lastMessage.role === 'assistant') {
+                    newMessages[newMessages.length - 1] = {
+                      ...lastMessage,
+                      content: accumulatedContent
+                    };
+                  }
+                  return newMessages;
+                });
+              }
+            } catch (err) {
+              console.error('Error parsing streaming line:', trimmedLine, err);
+            }
+          }
+        }
+      }
     } catch (error) {
       setMessages(prev => [...prev, { role: 'assistant', content: "Err: Connectivity failed with the logic layer. Please check registry status." }]);
     } finally {

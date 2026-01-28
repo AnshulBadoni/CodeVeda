@@ -40,6 +40,12 @@ interface ConfirmDialogState {
   onConfirm: () => void;
 }
 
+interface Toast {
+  id: number;
+  message: string;
+  type: 'success' | 'error' | 'info';
+}
+
 const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, onRefresh, onToggleTheme, theme }) => {
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -52,6 +58,7 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
   const [deletePasswordInput, setDeletePasswordInput] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [targetProjectId, setTargetProjectId] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
 
   const [newProject, setNewProject] = useState<Omit<Project, 'id'>>({
     name: '',
@@ -106,6 +113,14 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
     );
   };
 
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4000);
+  };
+
   const handleConfirmDelete = async () => {
     const project = projects.find(p => p.id === targetProjectId);
     if (!project) return;
@@ -116,10 +131,17 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
     }
 
     try {
-      await sanityService.deleteProject(project.id);
-      setConfirmDialog(p => ({ ...p, isOpen: false }));
-      onRefresh();
+      const result = await sanityService.deleteProject(project.id);
+      if (result.success) {
+        showToast(`Workspace "${project.name}" purged successfully`, 'success');
+        setConfirmDialog(p => ({ ...p, isOpen: false }));
+        onRefresh();
+      } else {
+        showToast(`Purge failed: ${result.code || 'UNKNOWN'}`, 'error');
+        setDeleteError(`System Error: ${result.code || 'FAIL'}`);
+      }
     } catch (err) {
+      showToast('Critical system synchronization failure', 'error');
       setDeleteError('System synchronization failed.');
     }
   };
@@ -370,6 +392,15 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
           </div>
         </div>
       )}
+      {/* Toasts */}
+      <div className="fixed bottom-6 right-6 z-[250] space-y-3 pointer-events-none">
+        {toasts.map(t => (
+          <div key={t.id} className="pointer-events-auto px-6 py-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl flex items-center gap-4 transition-all animate-in slide-in-from-right duration-300">
+            <div className={`w-2 h-2 rounded-full ${t.type === 'success' ? 'bg-green-500' : t.type === 'error' ? 'bg-red-500' : 'bg-[#D4AF37]'}`} />
+            <span className="text-xs font-black uppercase tracking-widest text-zinc-900 dark:text-white">{t.message}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

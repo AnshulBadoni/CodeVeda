@@ -10,6 +10,7 @@ import { sanityService } from './services/sanityService';
 const App: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [initialSection, setInitialSection] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [showAdmin, setShowAdmin] = useState(false);
@@ -43,14 +44,15 @@ const App: React.FC = () => {
     setProjects(finalProjects);
 
     // Initial Route Handling
-    const path = window.location.pathname.slice(1);
-    if (path) {
-      if (path === 'admin') {
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    if (pathParts.length > 0) {
+      if (pathParts[0] === 'admin') {
         setShowAdmin(true);
       } else {
-        const match = finalProjects.find(p => p.id === path);
+        const match = finalProjects.find(p => p.id === pathParts[0]);
         if (match) {
           setSelectedProject(match);
+          if (pathParts[1]) setInitialSection(pathParts[1]);
         } else {
           // Redirect to home if path doesn't match a project
           window.history.replaceState(null, '', '/');
@@ -69,19 +71,22 @@ const App: React.FC = () => {
 
     // Handle Browser Back/Forward
     const handlePopState = () => {
-      const path = window.location.pathname.slice(1);
-      if (!path) {
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
+      if (pathParts.length === 0) {
         setSelectedProject(null);
         setShowAdmin(false);
-      } else if (path === 'admin') {
+      } else if (pathParts[0] === 'admin') {
         setShowAdmin(true);
         setSelectedProject(null);
       } else {
         setShowAdmin(false);
         // We assume projects are already loaded by now
         setProjects(currentProjects => {
-          const match = currentProjects.find(p => p.id === path);
-          if (match) setSelectedProject(match);
+          const match = currentProjects.find(p => p.id === pathParts[0]);
+          if (match) {
+            setSelectedProject(match);
+            if (pathParts[1]) setInitialSection(pathParts[1]);
+          }
           return currentProjects;
         });
       }
@@ -141,13 +146,14 @@ const App: React.FC = () => {
           theme={theme}
         />
       ) : showAdmin ? (
-        <AdminDashboard onBack={handleBack} />
+        <AdminDashboard onBack={handleBack} onRefresh={loadWorkspaces} />
       ) : (
         <DocumentationView
           project={selectedProject!}
           onBack={handleBack}
           onToggleTheme={toggleTheme}
           theme={theme}
+          initialSectionId={initialSection || undefined}
         />
       )}
     </div>
