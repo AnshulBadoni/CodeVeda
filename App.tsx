@@ -24,8 +24,12 @@ const App: React.FC = () => {
   const loadWorkspaces = useCallback(async () => {
     setLoading(true);
     const data = await sanityService.fetchProjects();
+    const isAdmin = sessionStorage.getItem('coveda_admin_active') === 'true';
 
-    let finalProjects = data;
+    let finalProjects = (data || []).filter(p => {
+      if (p.settings?.isAdminOnly && !isAdmin) return false;
+      return true;
+    });
     if (data.length === 0) {
       finalProjects = [
         {

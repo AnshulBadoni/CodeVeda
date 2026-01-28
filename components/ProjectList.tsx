@@ -69,7 +69,8 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
     category: 'Report',
     location: 'Global',
     date: 'Feb 2025',
-    deletePassword: ''
+    deletePassword: '',
+    settings: { isLocked: false, isAdminOnly: false }
   });
 
   const filteredProjects = projects.filter(p =>
@@ -92,7 +93,8 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
       setNewProject({
         name: '', version: '1.0.0', description: '', icon: '📄',
         accentColor: '#00334E', category: 'Report', location: 'Global',
-        date: 'Feb 2025', deletePassword: ''
+        date: 'Feb 2025', deletePassword: '',
+        settings: { isLocked: false, isAdminOnly: false }
       });
     }
   };
@@ -380,6 +382,28 @@ const ProjectList: React.FC<ProjectListProps> = ({ projects, onSelectProject, on
                   className="w-full h-14 bg-zinc-50 dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-lg px-6 text-sm font-bold focus:outline-none focus:border-[#00334E] dark:text-zinc-100 placeholder:text-zinc-400"
                   placeholder="Set management password"
                 />
+              </div>
+
+              <div className="space-y-3 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+                <label className="flex items-center gap-3 cursor-pointer group">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      checked={newProject.settings?.isAdminOnly}
+                      onChange={e => setNewProject(prev => ({
+                        ...prev,
+                        settings: { ...prev.settings!, isAdminOnly: e.target.checked }
+                      }))}
+                      className="sr-only peer"
+                    />
+                    <div className="w-10 h-5 bg-zinc-200 dark:bg-zinc-800 rounded-full peer peer-checked:bg-[#D4AF37] transition-all" />
+                    <div className="absolute left-1 top-1 w-3 h-3 bg-white dark:bg-zinc-400 rounded-full peer-checked:translate-x-5 transition-all" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest group-hover:text-zinc-900 dark:group-hover:text-zinc-200 transition-colors">Admin Only Visibility</span>
+                    <span className="text-[8px] font-bold text-zinc-400 dark:text-zinc-600 uppercase tracking-wider">Hide from common registry until admin login</span>
+                  </div>
+                </label>
               </div>
 
               <div className="flex gap-4 pt-4">

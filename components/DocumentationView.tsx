@@ -1334,16 +1334,84 @@ const DocumentationView: React.FC<DocumentationViewProps> = ({ project, onBack, 
         </div>
       )}
 
-      {/* Settings Modal */}
+      {/* Settings Modal - Refined Design */}
       {isSettingsOpen && (
-        <div className="fixed inset-0 z-[260] flex items-center justify-center p-6 bg-black/60 backdrop-blur-md">
-          <div className="bg-[#18181b] border border-zinc-800 w-full max-w-md rounded-lg overflow-hidden shadow-2xl">
-            <div className="px-8 py-6 border-b border-zinc-800 flex justify-between items-center"><h2 className="text-sm font-black uppercase text-[#D4AF37]">Security Vault</h2><button onClick={() => setIsSettingsOpen(false)} className="text-zinc-500 hover:text-white"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2} /></svg></button></div>
-            <div className="p-8 space-y-4">
-              {['adminPassword', 'writePassword', 'readPassword'].map(p => (
-                <div key={p} className="space-y-1.5"><label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{p.replace('Password', '')}</label><input type="password" value={(wsSettings as any)[p] || ''} onChange={(e) => handleUpdateSettings({ [p]: e.target.value })} className="w-full bg-black border border-zinc-800 rounded px-4 py-3 text-sm text-white focus:outline-none focus:border-[#D4AF37]" /></div>
-              ))}
-              <button onClick={() => { setIsSettingsOpen(false); addToast('Security parameters updated', 'success'); }} className="w-full bg-white text-black py-3 rounded font-black text-[10px] uppercase tracking-widest mt-4 active:scale-95 transition-all">Save and Close</button>
+        <div className="fixed inset-0 z-[260] flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
+          <div className="bg-[#0c0c0e] border border-zinc-800 w-full max-w-sm rounded-[2rem] overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-500">
+            {/* Modal Header */}
+            <div className="px-10 pt-10 pb-6 flex justify-between items-start">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
+                  <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D4AF37]">Security Vault</h2>
+                </div>
+                <h3 className="text-xl font-black text-white tracking-tight">Clearance Keys</h3>
+              </div>
+              <button
+                onClick={() => setIsSettingsOpen(false)}
+                className="p-2 text-zinc-500 hover:text-white hover:bg-white/5 rounded-full transition-all"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" strokeWidth={2.5} /></svg>
+              </button>
+            </div>
+
+            <div className="px-10 pb-10 space-y-8">
+              {/* Password Fields */}
+              <div className="space-y-5">
+                {[
+                  { id: 'adminPassword', label: 'Admin', icon: '💎' },
+                  { id: 'writePassword', label: 'Write', icon: '🛠️' },
+                  { id: 'readPassword', label: 'Read', icon: '👁️' }
+                ].map(p => (
+                  <div key={p.id} className="space-y-2 group">
+                    <div className="flex items-center justify-between px-1">
+                      <label className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">{p.label} Access</label>
+                      <span className="text-xs grayscale">{p.icon}</span>
+                    </div>
+                    <input
+                      type="password"
+                      value={(wsSettings as any)[p.id] || ''}
+                      onChange={(e) => handleUpdateSettings({ [p.id]: e.target.value })}
+                      className="w-full bg-zinc-900/50 border border-zinc-800/50 rounded-2xl px-6 py-4 text-xs text-white focus:outline-none focus:border-[#D4AF37] focus:bg-black transition-all group-hover:border-zinc-700"
+                      placeholder={`Set ${p.label.toLowerCase()} clearance key`}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Visibility Card */}
+              <div className="p-6 bg-zinc-900/30 border border-zinc-800/50 rounded-3xl space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Visibility Protocol</div>
+                    <div className="text-[11px] font-bold text-white uppercase tracking-tight">Admin Only Registry</div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={wsSettings.isAdminOnly}
+                      onChange={e => handleUpdateSettings({ isAdminOnly: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-zinc-800 rounded-full peer peer-checked:bg-[#D4AF37] transition-all" />
+                    <div className="absolute left-[3px] top-[3px] w-[18px] h-[18px] bg-zinc-500 rounded-full peer-checked:translate-x-5 peer-checked:bg-white transition-all shadow-lg" />
+                  </label>
+                </div>
+                <p className="text-[9px] font-medium text-zinc-500 leading-relaxed uppercase tracking-wider">
+                  When enabled, this document lake is completely indexed out of the common registry for non-authorized entities.
+                </p>
+              </div>
+
+              {/* Action Button */}
+              <button
+                onClick={() => {
+                  setIsSettingsOpen(false);
+                  addToast('Security parameters synchronized', 'success');
+                }}
+                className="w-full bg-[#D4AF37] text-black py-5 rounded-2xl font-black text-[11px] uppercase tracking-[0.2em] active:scale-[0.98] transition-all shadow-[0_10px_30px_rgba(212,175,55,0.15)] hover:brightness-110"
+              >
+                Seal & Synchronize
+              </button>
             </div>
           </div>
         </div>

@@ -75,6 +75,7 @@ const AdminDashboard: React.FC<{ onBack: () => void, onRefresh?: () => void }> =
         e.preventDefault();
         if (password === 'admin123' || password === 'coveda-master') {
             setIsAuthenticated(true);
+            sessionStorage.setItem('coveda_admin_active', 'true');
         } else {
             setError('ACCESS DENIED');
         }

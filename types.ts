@@ -15,6 +15,7 @@ export interface Project {
 
 export interface ProjectSettings {
   isLocked: boolean;
+  isAdminOnly?: boolean;
   readPassword?: string;
   writePassword?: string;
   adminPassword?: string;

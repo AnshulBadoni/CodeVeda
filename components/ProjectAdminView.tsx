@@ -27,7 +27,9 @@ interface AnalyticsData {
 const ProjectAdminView: React.FC<ProjectAdminViewProps> = ({ project, onBack }) => {
     const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'audit'>('overview');
+    const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'audit' | 'settings'>('overview');
+    const [isAdminOnly, setIsAdminOnly] = useState(project.settings?.isAdminOnly || false);
+    const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
         loadAnalytics();
@@ -97,7 +99,7 @@ const ProjectAdminView: React.FC<ProjectAdminViewProps> = ({ project, onBack }) 
 
             {/* Navigation Tabs */}
             <div className="flex border-b border-zinc-800 px-6">
-                {['overview', 'history', 'audit'].map(tab => (
+                {['overview', 'history', 'audit', 'settings'].map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab as any)}
@@ -204,6 +206,50 @@ const ProjectAdminView: React.FC<ProjectAdminViewProps> = ({ project, onBack }) 
                                 </div>
                             </div>
                         ))}
+                    </div>
+                )}
+
+                {/* VIEW: SETTINGS */}
+                {activeTab === 'settings' && (
+                    <div className="max-w-xl mx-auto space-y-8">
+                        <div>
+                            <h3 className="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-6">Security & Visibility</h3>
+
+                            <div className="bg-zinc-800/30 p-8 rounded-xl border border-zinc-800 space-y-6">
+                                <div className="flex items-center justify-between">
+                                    <div className="space-y-1">
+                                        <div className="text-sm font-bold text-white uppercase tracking-wider">Admin-Only Access</div>
+                                        <div className="text-[10px] text-zinc-500 font-medium">Hide this project from the main registry for non-admins.</div>
+                                    </div>
+                                    <label className="relative inline-flex items-center cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            checked={isAdminOnly}
+                                            onChange={(e) => setIsAdminOnly(e.target.checked)}
+                                            className="sr-only peer"
+                                        />
+                                        <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#D4AF37]"></div>
+                                    </label>
+                                </div>
+
+                                <div className="pt-4 border-t border-zinc-800">
+                                    <button
+                                        onClick={async () => {
+                                            setIsSaving(true);
+                                            await sanityService.adminUpdateProject(project.id, {
+                                                settings: { ...project.settings, isAdminOnly }
+                                            });
+                                            setIsSaving(false);
+                                            alert('Workspace security parameters updated.');
+                                        }}
+                                        disabled={isSaving}
+                                        className="w-full py-4 bg-[#D4AF37] text-black font-black text-[10px] uppercase tracking-widest rounded-lg hover:bg-[#b8962d] active:scale-[0.98] transition-all disabled:opacity-50"
+                                    >
+                                        {isSaving ? 'Synchronizing...' : 'Save Configuration'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 )}
 
