@@ -52,13 +52,13 @@ const AIChatWidget: React.FC<AIChatWidgetProps> = ({ pageTitle, pageContext, isO
               content: `You are a technical documentation assistant for a project. 
               The current documentation context is from a page titled "${pageTitle}".
               The page content is: ${pageContext}. 
-              Answer questions based on this context. Be professional, concise, and helpful. 
-              Use markdown for formatting. Remeber you are helping part of document so don't make it complex keep it simple, precise and concise`
+              Answer questions based on and your knowledge. Be professional, concise, and helpful. 
+              Use markdown for formatting. Remeber you are helping part of document so don't make it complex keep it simple, precise and concise. If the page content does not contain sufficient details, clearly state that the information is not present in the documentation,then provide a brief, factual overview based on general knowledge without speculation.`
             },
             ...messages,
             { role: 'user', content: userMessage }
           ],
-          model: 'gemini-fast',
+          model: 'openai',
           private: true,
           stream: true
         })
